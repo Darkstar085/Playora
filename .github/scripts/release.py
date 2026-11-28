@@ -35,7 +35,6 @@ def apk_path():
 
 def build():
     target = apk_path()
-    run(["chmod", "+x", "./gradlew"])
     run(["./gradlew", "assembleRelease", "--stacktrace"])
 
     apk_dir = Path("app/build/outputs/apk/release")

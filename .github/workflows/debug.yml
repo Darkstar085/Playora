@@ -57,9 +57,7 @@ jobs:
           cp "$HOME/.android/debug.keystore" "$ANDROID_DEBUG_KEYSTORE"
 
       - name: Compile androidTest sources
-        run: |
-          chmod +x ./gradlew
-          ./gradlew compileDebugAndroidTestKotlin --stacktrace
+        run: ./gradlew compileDebugAndroidTestKotlin --stacktrace
 
       - name: Build debug APK
         env:
