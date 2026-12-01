@@ -31,12 +31,19 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +63,7 @@ import com.sipun.playora.core.model.Folder
 import com.sipun.playora.core.model.MediaLayoutMode
 import com.sipun.playora.core.ui.components.AppSegmentedListItem
 import com.sipun.playora.core.ui.components.DestructiveRed
+import com.sipun.playora.core.ui.designsystem.AppIcons
 import java.util.Locale
 
 @Composable
@@ -69,6 +77,8 @@ fun FolderItem(
     selected: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    onHideClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
 ) {
     when (preferences.mediaLayoutMode) {
         MediaLayoutMode.LIST -> FolderListItem(
@@ -81,6 +91,8 @@ fun FolderItem(
             selected = selected,
             onClick = onClick,
             onLongClick = onLongClick,
+            onHideClick = onHideClick,
+            onDeleteClick = onDeleteClick,
         )
 
         MediaLayoutMode.GRID -> FolderGridItem(
@@ -93,6 +105,8 @@ fun FolderItem(
             selected = selected,
             onClick = onClick,
             onLongClick = onLongClick,
+            onHideClick = onHideClick,
+            onDeleteClick = onDeleteClick,
         )
     }
 }
@@ -267,10 +281,13 @@ private fun FolderListItem(
     selected: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    onHideClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
 ) {
     val hasNewVideos = folder.newVideosCount > 0
     val isHighlighted = (isRecentlyPlayedFolder && preferences.markLastPlayedMedia) || hasNewVideos
     val showPath = preferences.showPathField && folder.path.isNotBlank()
+    val hasOverflowMenu = !selected && (onHideClick != null || onDeleteClick != null)
 
     AppSegmentedListItem(
         modifier = modifier,
@@ -294,6 +311,16 @@ private fun FolderListItem(
                     .width(58.dp)
                     .height(43.dp),
             )
+        },
+        trailingContent = if (hasOverflowMenu) {
+            {
+                FolderOverflowMenu(
+                    onHideClick = onHideClick,
+                    onDeleteClick = onDeleteClick,
+                )
+            }
+        } else {
+            null
         },
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -384,9 +411,12 @@ private fun FolderGridItem(
     selected: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    onHideClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
 ) {
     val hasNewVideos = folder.newVideosCount > 0
     val isHighlighted = (isRecentlyPlayedFolder && preferences.markLastPlayedMedia) || hasNewVideos
+    val hasOverflowMenu = !selected && (onHideClick != null || onDeleteClick != null)
 
     AppSegmentedListItem(
         modifier = modifier.width(IntrinsicSize.Min),
@@ -401,80 +431,152 @@ private fun FolderGridItem(
         onClick = onClick,
         onLongClick = onLongClick,
         content = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                FolderThumbnail(
-                    folder = folder,
-                    modifier = Modifier
-                        .width(70.dp)
-                        .height(51.dp),
-                )
-
+            Box(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        text = folder.name,
-                        maxLines = 1,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 14.sp,
-                        ),
-                        overflow = TextOverflow.Ellipsis,
-                        color = if (isHighlighted) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                        textAlign = TextAlign.Center,
+                    FolderThumbnail(
+                        folder = folder,
+                        modifier = Modifier
+                            .width(70.dp)
+                            .height(51.dp),
                     )
-                    val mediaCount = if (folder.videosCount > 0) {
-                        val videosLabel = if (folder.videosCount == 1) {
-                            stringResource(R.string.video).lowercase()
-                        } else {
-                            stringResource(R.string.videos).lowercase()
-                        }
-                        "${folder.videosCount} $videosLabel"
-                    } else {
-                        null
-                    }
-                    val folderCount = if (folder.foldersCount > 0) {
-                        val foldersLabel = if (folder.foldersCount == 1) {
-                            stringResource(R.string.folder).lowercase()
-                        } else {
-                            stringResource(R.string.folders).lowercase()
-                        }
-                        "${folder.foldersCount} $foldersLabel"
-                    } else {
-                        null
-                    }
-                    val folderDuration = if (
-                        preferences.showFolderDurationField && folder.totalDuration > 0
-                    ) {
-                        Utils.formatDurationMillis(folder.totalDuration)
-                    } else {
-                        null
-                    }
 
-                    Text(
-                        text = listOfNotNull(mediaCount, folderCount, folderDuration)
-                            .joinToString(separator = ",\u00A0"),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 11.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = folder.name,
+                            maxLines = 1,
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 14.sp,
+                            ),
+                            overflow = TextOverflow.Ellipsis,
+                            color = if (isHighlighted) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            textAlign = TextAlign.Center,
+                        )
+                        val mediaCount = if (folder.videosCount > 0) {
+                            val videosLabel = if (folder.videosCount == 1) {
+                                stringResource(R.string.video).lowercase()
+                            } else {
+                                stringResource(R.string.videos).lowercase()
+                            }
+                            "${folder.videosCount} $videosLabel"
+                        } else {
+                            null
+                        }
+                        val folderCount = if (folder.foldersCount > 0) {
+                            val foldersLabel = if (folder.foldersCount == 1) {
+                                stringResource(R.string.folder).lowercase()
+                            } else {
+                                stringResource(R.string.folders).lowercase()
+                            }
+                            "${folder.foldersCount} $foldersLabel"
+                        } else {
+                            null
+                        }
+                        val folderDuration = if (
+                            preferences.showFolderDurationField && folder.totalDuration > 0
+                        ) {
+                            Utils.formatDurationMillis(folder.totalDuration)
+                        } else {
+                            null
+                        }
+
+                        Text(
+                            text = listOfNotNull(mediaCount, folderCount, folderDuration)
+                                .joinToString(separator = ",\u00A0"),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Normal,
+                                fontSize = 11.sp,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                if (hasOverflowMenu) {
+                    Box(modifier = Modifier.align(Alignment.TopEnd)) {
+                        FolderOverflowMenu(
+                            compact = true,
+                            onHideClick = onHideClick,
+                            onDeleteClick = onDeleteClick,
+                        )
+                    }
                 }
             }
         },
     )
+}
+
+@Composable
+private fun FolderOverflowMenu(
+    compact: Boolean = false,
+    onHideClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = if (compact) Modifier.size(28.dp) else Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = AppIcons.MoreVert,
+                contentDescription = stringResource(R.string.more_options),
+                modifier = Modifier.size(if (compact) 18.dp else 20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            onHideClick?.let { onClick ->
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(R.string.hide)) },
+                    leadingIcon = {
+                        Icon(imageVector = AppIcons.HideSource, contentDescription = null)
+                    },
+                    onClick = {
+                        expanded = false
+                        onClick()
+                    },
+                )
+            }
+            onDeleteClick?.let { onClick ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.delete),
+                            color = DestructiveRed,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = AppIcons.Delete,
+                            contentDescription = null,
+                            tint = DestructiveRed,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onClick()
+                    },
+                )
+            }
+        }
+    }
 }
 

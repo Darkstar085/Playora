@@ -120,6 +120,7 @@ import com.sipun.playora.core.ui.theme.rememberGlassBarBorderStroke
 import com.sipun.playora.core.ui.theme.rememberGlassContentColor
 import com.sipun.playora.feature.videopicker.composables.CenterCircularProgressBar
 import com.sipun.playora.feature.videopicker.composables.MarkAsDialog
+import com.sipun.playora.feature.videopicker.composables.MediaErrorView
 import com.sipun.playora.feature.videopicker.composables.MediaInfoDialog
 import com.sipun.playora.feature.videopicker.composables.MediaView
 import com.sipun.playora.feature.videopicker.composables.NoVideosFound
@@ -179,6 +180,8 @@ internal fun MediaPickerScreenContent(
     var showRenameActionFor: Video? by rememberSaveable { mutableStateOf(value = null) }
     var showDeleteVideosConfirmation by rememberSaveable { mutableStateOf(value = false) }
     var showHideVideosConfirmation by rememberSaveable { mutableStateOf(value = false) }
+    var pendingDeleteItems by remember { mutableStateOf<Set<SelectionItem>?>(value = null) }
+    var pendingHideItems by remember { mutableStateOf<Set<SelectionItem>?>(value = null) }
     var showMarkDialog by rememberSaveable { mutableStateOf(value = false) }
 
     val mediaHolder = (state.mediaDataState as? DataState.Success)?.value
@@ -749,8 +752,17 @@ internal fun MediaPickerScreenContent(
                         launchPermissionRequest = { permissionState.launchPermissionRequest() },
                     ) {}
                 } else {
-                    when (state.mediaDataState) {
+                    when (val mediaDataState = state.mediaDataState) {
                         is DataState.Error -> {
+                            val errorPadding = scaffoldPadding.copy(
+                                top = if (liquidGlassEnabled) scaffoldPadding.calculateTopPadding() else 0.dp,
+                                start = 0.dp,
+                            )
+                            MediaErrorView(
+                                message = mediaDataState.value.localizedMessage,
+                                contentPadding = errorPadding,
+                                onRetry = { onAction(MediaPickerAction.Refresh) },
+                            )
                         }
 
                         is DataState.Loading -> {
@@ -758,13 +770,13 @@ internal fun MediaPickerScreenContent(
                         }
 
                         is DataState.Success -> {
-                            val fabBottomPadding = if (!selectionManager.isInSelectionMode) 88.dp else 0.dp
+                            val fabBottomPadding = if (!selectionManager.isInSelectionMode) 104.dp else 0.dp
                             val updatedScaffoldPadding = scaffoldPadding.copy(
                                 top = if (liquidGlassEnabled) scaffoldPadding.calculateTopPadding() else 0.dp,
                                 start = 0.dp,
                                 bottom = scaffoldPadding.calculateBottomPadding() + fabBottomPadding,
                             )
-                            val mediaHolder = state.mediaDataState.value
+                            val mediaHolder = mediaDataState.value
                             PullToRefreshBox(
                                 isRefreshing = state.refreshing,
                                 onRefresh = { onAction(MediaPickerAction.Refresh) },
@@ -808,6 +820,22 @@ internal fun MediaPickerScreenContent(
                                                     playlist = playlist,
                                                 ),
                                             )
+                                        },
+                                        onVideoRename = { video -> showRenameActionFor = video },
+                                        onVideoInfo = { video ->
+                                            onAction(MediaPickerAction.ShowMediaInfo(video = video))
+                                        },
+                                        onVideoHide = { video ->
+                                            pendingHideItems = setOf(video.toSelectedVideo())
+                                        },
+                                        onVideoDelete = { video ->
+                                            pendingDeleteItems = setOf(video.toSelectedVideo())
+                                        },
+                                        onFolderHide = { folder ->
+                                            pendingHideItems = setOf(folder.toSelectedFolder())
+                                        },
+                                        onFolderDelete = { folder ->
+                                            pendingDeleteItems = setOf(folder.toSelectedFolder())
                                         },
                                         selectionManager = selectionManager,
                                         lazyGridState = lazyGridState,
@@ -901,28 +929,43 @@ internal fun MediaPickerScreenContent(
         )
     }
 
-    if (showDeleteVideosConfirmation) {
+    val deleteTargetItems = pendingDeleteItems
+        ?: if (showDeleteVideosConfirmation) selectionManager.selectionItems else null
+    if (!deleteTargetItems.isNullOrEmpty()) {
+        val isFromSelection = pendingDeleteItems == null
         DeleteConfirmationDialog(
-            selectionItems = selectionManager.selectionItems,
+            selectionItems = deleteTargetItems,
             trashSupported = MediaOperationsService.supportsTrash(),
             onConfirm = { permanently ->
                 onAction(
                     MediaPickerAction.DeleteSelectedItems(
-                        selectionManager.selectionItems,
+                        deleteTargetItems,
                         permanently = permanently,
                     ),
                 )
-                selectionManager.exitSelectionMode()
+                if (isFromSelection) {
+                    selectionManager.exitSelectionMode()
+                }
                 showDeleteVideosConfirmation = false
+                pendingDeleteItems = null
             },
-            onCancel = { showDeleteVideosConfirmation = false },
+            onCancel = {
+                showDeleteVideosConfirmation = false
+                pendingDeleteItems = null
+            },
         )
     }
 
-    if (showHideVideosConfirmation) {
-        val count = selectionManager.selectionItems.size
+    val hideTargetItems = pendingHideItems
+        ?: if (showHideVideosConfirmation) selectionManager.selectionItems else null
+    if (!hideTargetItems.isNullOrEmpty()) {
+        val isFromSelection = pendingHideItems == null
+        val count = hideTargetItems.size
         AppDialog(
-            onDismissRequest = { showHideVideosConfirmation = false },
+            onDismissRequest = {
+                showHideVideosConfirmation = false
+                pendingHideItems = null
+            },
             title = {
                 Text(
                     text = if (count == 1) {
@@ -950,18 +993,26 @@ internal fun MediaPickerScreenContent(
                     onClick = {
                         onAction(
                             MediaPickerAction.RequestHideSelectedItems(
-                                selectionManager.selectionItems,
+                                hideTargetItems,
                             ),
                         )
-                        selectionManager.exitSelectionMode()
+                        if (isFromSelection) {
+                            selectionManager.exitSelectionMode()
+                        }
                         showHideVideosConfirmation = false
+                        pendingHideItems = null
                     },
                 ) {
                     Text(text = stringResource(R.string.hide))
                 }
             },
             dismissButton = {
-                CancelButton(onClick = { showHideVideosConfirmation = false })
+                CancelButton(
+                    onClick = {
+                        showHideVideosConfirmation = false
+                        pendingHideItems = null
+                    },
+                )
             },
         )
     }
@@ -1376,7 +1427,11 @@ private fun SelectionActionsSheet(
                     .widthIn(max = 640.dp)
                     .fillMaxWidth(),
             ) {
-                val isNarrow = maxWidth < 440.dp
+                val visibleActionCount = 6 +
+                    (if (showRenameAction) 1 else 0) +
+                    (if (showInfoAction) 1 else 0) +
+                    (if (showHideAction) 1 else 0)
+                val isScrollable = maxWidth < (visibleActionCount * 60).dp
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1407,21 +1462,21 @@ private fun SelectionActionsSheet(
                             },
                         )
                         .then(
-                            if (isNarrow) {
+                            if (isScrollable) {
                                 Modifier.horizontalScroll(rememberScrollState())
                             } else {
                                 Modifier
                             },
                         ),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = if (isNarrow) {
+                    horizontalArrangement = if (isScrollable) {
                         Arrangement.spacedBy(2.dp)
                     } else {
                         Arrangement.SpaceBetween
                     },
                 ) {
-                    val itemModifier = if (isNarrow) {
-                        Modifier.width(56.dp)
+                    val itemModifier = if (isScrollable) {
+                        Modifier.widthIn(min = 56.dp)
                     } else {
                         Modifier.weight(1f)
                     }

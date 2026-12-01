@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -367,26 +369,34 @@ private fun WelcomePage() {
             Spacer(Modifier.height(30.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 FeatureCard(
                     icon = AppIcons.Play,
                     title = stringResource(R.string.onboarding_smooth_playback),
                     subtitle = stringResource(R.string.onboarding_smooth_playback_desc),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
                 FeatureCard(
                     icon = AppIcons.Lock,
                     title = stringResource(R.string.onboarding_private_secure),
                     subtitle = stringResource(R.string.onboarding_private_secure_desc),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
                 FeatureCard(
                     icon = AppIcons.Sensitivity,
                     title = stringResource(R.string.onboarding_customizable),
                     subtitle = stringResource(R.string.onboarding_customizable_desc),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
             }
         }

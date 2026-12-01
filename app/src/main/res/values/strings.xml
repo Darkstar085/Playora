@@ -414,5 +414,7 @@
     <string name="mark_as_new_desc">Mark as newly added</string>
     <string name="mark_as_finished_desc">Mark as completed</string>
     <string name="mark_as_none_desc">Clear the watch status</string>
+    <string name="retry">Retry</string>
+    <string name="more_options">More options</string>
 </resources>
 

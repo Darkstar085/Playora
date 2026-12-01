@@ -50,6 +50,12 @@ fun MediaView(
     modifier: Modifier = Modifier,
     onFolderClick: (String) -> Unit,
     onVideoClick: (Uri) -> Unit,
+    onVideoRename: ((Video) -> Unit)? = null,
+    onVideoInfo: ((Video) -> Unit)? = null,
+    onVideoHide: ((Video) -> Unit)? = null,
+    onVideoDelete: ((Video) -> Unit)? = null,
+    onFolderHide: ((Folder) -> Unit)? = null,
+    onFolderDelete: ((Folder) -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
 
@@ -153,6 +159,16 @@ fun MediaView(
                     } else {
                         null
                     },
+                    onHideClick = if (!selectionManager.isInSelectionMode && onFolderHide != null) {
+                        { onFolderHide(folder) }
+                    } else {
+                        null
+                    },
+                    onDeleteClick = if (!selectionManager.isInSelectionMode && onFolderDelete != null) {
+                        { onFolderDelete(folder) }
+                    } else {
+                        null
+                    },
                 )
             }
 
@@ -203,6 +219,26 @@ fun MediaView(
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             selectionManager.toggleVideoSelection(video = video)
                         }
+                    } else {
+                        null
+                    },
+                    onRenameClick = if (!selectionManager.isInSelectionMode && onVideoRename != null) {
+                        { onVideoRename(video) }
+                    } else {
+                        null
+                    },
+                    onInfoClick = if (!selectionManager.isInSelectionMode && onVideoInfo != null) {
+                        { onVideoInfo(video) }
+                    } else {
+                        null
+                    },
+                    onHideClick = if (!selectionManager.isInSelectionMode && onVideoHide != null) {
+                        { onVideoHide(video) }
+                    } else {
+                        null
+                    },
+                    onDeleteClick = if (!selectionManager.isInSelectionMode && onVideoDelete != null) {
+                        { onVideoDelete(video) }
                     } else {
                         null
                     },

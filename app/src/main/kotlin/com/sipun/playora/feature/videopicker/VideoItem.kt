@@ -5,24 +5,31 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
@@ -47,6 +55,7 @@ import com.sipun.playora.core.model.MediaLayoutMode
 import com.sipun.playora.core.model.Video
 import com.sipun.playora.core.model.isNew
 import com.sipun.playora.core.ui.components.AppSegmentedListItem
+import com.sipun.playora.core.ui.components.DestructiveRed
 import com.sipun.playora.core.ui.designsystem.AppIcons
 
 @Composable
@@ -60,6 +69,10 @@ fun VideoItem(
     selected: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    onRenameClick: (() -> Unit)? = null,
+    onInfoClick: (() -> Unit)? = null,
+    onHideClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
 ) {
     when (preferences.mediaLayoutMode) {
         MediaLayoutMode.LIST -> VideoListItem(
@@ -72,6 +85,10 @@ fun VideoItem(
             selected = selected,
             onClick = onClick,
             onLongClick = onLongClick,
+            onRenameClick = onRenameClick,
+            onInfoClick = onInfoClick,
+            onHideClick = onHideClick,
+            onDeleteClick = onDeleteClick,
         )
 
         MediaLayoutMode.GRID -> VideoGridItem(
@@ -84,6 +101,10 @@ fun VideoItem(
             selected = selected,
             onClick = onClick,
             onLongClick = onLongClick,
+            onRenameClick = onRenameClick,
+            onInfoClick = onInfoClick,
+            onHideClick = onHideClick,
+            onDeleteClick = onDeleteClick,
         )
     }
 }
@@ -99,12 +120,18 @@ fun VideoListItem(
     selected: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    onRenameClick: (() -> Unit)? = null,
+    onInfoClick: (() -> Unit)? = null,
+    onHideClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
 ) {
     val path = video.path.substringBeforeLast(delimiter = "/")
     val showPath = preferences.showPathField && path.isNotBlank()
     val showSize =
         preferences.showSizeField && video.size > 0 && video.formattedFileSize.isNotBlank()
     val showResolution = preferences.showResolutionField && video.height > 0
+    val hasOverflowMenu = !selected &&
+        (onRenameClick != null || onInfoClick != null || onHideClick != null || onDeleteClick != null)
 
     AppSegmentedListItem(
         modifier = modifier,
@@ -141,6 +168,18 @@ fun VideoListItem(
                         ),
                     ),
             )
+        },
+        trailingContent = if (hasOverflowMenu) {
+            {
+                VideoOverflowMenu(
+                    onRenameClick = onRenameClick,
+                    onInfoClick = onInfoClick,
+                    onHideClick = onHideClick,
+                    onDeleteClick = onDeleteClick,
+                )
+            }
+        } else {
+            null
         },
         content = {
             Text(
@@ -196,17 +235,27 @@ fun VideoGridItem(
     video: Video,
     isRecentlyPlayedVideo: Boolean,
     preferences: ApplicationPreferences,
-    textStyle: TextStyle = MaterialTheme.typography.titleMedium,
+    textStyle: TextStyle = MaterialTheme.typography.bodyMedium.copy(
+        fontSize = 13.sp,
+        lineHeight = 17.sp,
+    ),
     isFirstItem: Boolean = false,
     isLastItem: Boolean = false,
     selected: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: (() -> Unit)? = null,
+    onRenameClick: (() -> Unit)? = null,
+    onInfoClick: (() -> Unit)? = null,
+    onHideClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
 ) {
+    val hasOverflowMenu = !selected &&
+        (onRenameClick != null || onInfoClick != null || onHideClick != null || onDeleteClick != null)
+
     AppSegmentedListItem(
-        modifier = modifier.width(IntrinsicSize.Min),
+        modifier = modifier.fillMaxWidth(),
         selected = selected,
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(6.dp),
         colors = ListItemDefaults.segmentedColors(
             containerColor = Color.Transparent,
             contentColor = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
@@ -227,32 +276,135 @@ fun VideoGridItem(
         onLongClick = onLongClick,
         content = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 ThumbnailView(
                     video = video,
                     preferences = preferences,
                 )
-                Text(
-                    text = if (preferences.showExtensionField) {
-                        video.nameWithExtension
-                    } else {
-                        video.displayName
-                    },
-                    maxLines = 2,
-                    style = textStyle.copy(lineBreak = LineBreak.Heading),
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center,
-                    color = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        ListItemDefaults.colors().contentColor
-                    },
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Text(
+                        text = if (preferences.showExtensionField) {
+                            video.nameWithExtension
+                        } else {
+                            video.displayName
+                        },
+                        modifier = Modifier.weight(1f),
+                        maxLines = 2,
+                        style = textStyle.copy(lineBreak = LineBreak.Simple),
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = if (hasOverflowMenu) TextAlign.Start else TextAlign.Center,
+                        color = if (isRecentlyPlayedVideo && preferences.markLastPlayedMedia) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            ListItemDefaults.colors().contentColor
+                        },
+                    )
+                    if (hasOverflowMenu) {
+                        VideoOverflowMenu(
+                            compact = true,
+                            onRenameClick = onRenameClick,
+                            onInfoClick = onInfoClick,
+                            onHideClick = onHideClick,
+                            onDeleteClick = onDeleteClick,
+                        )
+                    }
+                }
             }
         },
     )
+}
+
+@Composable
+private fun VideoOverflowMenu(
+    compact: Boolean = false,
+    onRenameClick: (() -> Unit)? = null,
+    onInfoClick: (() -> Unit)? = null,
+    onHideClick: (() -> Unit)? = null,
+    onDeleteClick: (() -> Unit)? = null,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = if (compact) Modifier.size(28.dp) else Modifier.size(36.dp),
+        ) {
+            Icon(
+                imageVector = AppIcons.MoreVert,
+                contentDescription = stringResource(R.string.more_options),
+                modifier = Modifier.size(if (compact) 18.dp else 20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            onRenameClick?.let { onClick ->
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(R.string.rename)) },
+                    leadingIcon = {
+                        Icon(imageVector = AppIcons.Edit, contentDescription = null)
+                    },
+                    onClick = {
+                        expanded = false
+                        onClick()
+                    },
+                )
+            }
+            onInfoClick?.let { onClick ->
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(R.string.info)) },
+                    leadingIcon = {
+                        Icon(imageVector = AppIcons.Info, contentDescription = null)
+                    },
+                    onClick = {
+                        expanded = false
+                        onClick()
+                    },
+                )
+            }
+            onHideClick?.let { onClick ->
+                DropdownMenuItem(
+                    text = { Text(text = stringResource(R.string.hide)) },
+                    leadingIcon = {
+                        Icon(imageVector = AppIcons.HideSource, contentDescription = null)
+                    },
+                    onClick = {
+                        expanded = false
+                        onClick()
+                    },
+                )
+            }
+            onDeleteClick?.let { onClick ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.delete),
+                            color = DestructiveRed,
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = AppIcons.Delete,
+                            contentDescription = null,
+                            tint = DestructiveRed,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onClick()
+                    },
+                )
+            }
+        }
+    }
 }
 
 private fun Video.isLocalUri(): Boolean {

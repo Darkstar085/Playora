@@ -5,6 +5,8 @@ import android.content.Context
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
+import android.os.Build
+import android.os.Environment
 import android.provider.MediaStore
 import android.util.LruCache
 import com.sipun.nextlib.mediainfo.MediaInfoBuilder
@@ -241,7 +243,13 @@ class MediaStoreMediaService(
 
         val path = getString(dataIndex) ?: return null
         val file = File(path)
-        if (!file.exists()) return null
+        // Under scoped storage (Android 11+) without MANAGE_EXTERNAL_STORAGE, File.exists()
+        // can return false for valid MediaStore entries that are accessible via ContentResolver URI.
+        if (!file.exists() &&
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager())
+        ) {
+            return null
+        }
         val id = getLong(idIndex)
         return MediaVideo(
             id = id,

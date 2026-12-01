@@ -139,7 +139,7 @@ val appModule = module {
             .diskCache(
                 DiskCache.Builder()
                     .directory(get<Context>().filesDir.resolve("thumbnails").toOkioPath())
-                    .maxSizePercent(1.0)
+                    .maxSizePercent(0.02)
                     .build(),
             )
             .crossfade(true)
