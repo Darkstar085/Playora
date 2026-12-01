@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material3.Icon
@@ -67,6 +68,7 @@ fun ControlsBottomView(
     isPipSupported: Boolean,
     showRemainingTime: Boolean,
     onToggleTimeDisplay: () -> Unit,
+    onChaptersClick: () -> Unit = {},
     onVideoContentScaleClick: () -> Unit,
     onVideoContentScaleLongClick: () -> Unit,
     onLockControlsClick: () -> Unit,
@@ -210,6 +212,19 @@ fun ControlsBottomView(
                         },
                     ),
                 ) {
+                    if (chaptersState.chapters.isNotEmpty()) {
+                        PlayerButton(
+                            modifier = Modifier.size(40.dp),
+                            onClick = onChaptersClick,
+                            containerColor = PlayerButtonBlackAlpha,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bookmarks,
+                                contentDescription = stringResource(R.string.chapters),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
                     PlayerButton(
                         modifier = Modifier.size(40.dp),
                         onClick = onVideoContentScaleClick,

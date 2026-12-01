@@ -51,6 +51,7 @@ fun PlayerControls(
     progressState: ProgressStateWithTickInterval,
     chaptersState: ChaptersState,
     isPipSupported: Boolean,
+    isInPictureInPictureMode: Boolean = false,
     onShowOverlay: (OverlayView) -> Unit,
     onBackClick: () -> Unit,
     onPlayInBackgroundClick: () -> Unit,
@@ -76,7 +77,7 @@ fun PlayerControls(
     ) {
         Column {
             AnimatedVisibility(
-                visible = controlsVisibilityState.controlsVisible,
+                visible = !isInPictureInPictureMode && controlsVisibilityState.controlsVisible,
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
@@ -89,6 +90,7 @@ fun PlayerControls(
                     onAudioClick = { onShowOverlay(OverlayView.AUDIO_SELECTOR) },
                     onSubtitleClick = { onShowOverlay(OverlayView.SUBTITLE_SELECTOR) },
                     onPlaybackSpeedClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
+                    onPlaylistClick = { onShowOverlay(OverlayView.PLAYLIST) },
                     onPlayInBackgroundClick = onPlayInBackgroundClick,
                     onBackClick = onBackClick,
                 )
@@ -99,29 +101,31 @@ fun PlayerControls(
                     .fillMaxWidth(),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                val topMargin = if (controlsVisibilityState.controlsVisible) {
-                    12.dp
-                } else {
-                    topSafePadding + 16.dp
-                }
-                when {
-                    seekGestureState.seekAmount != null -> SeekFeedbackPill(
-                        seekAmountMs = seekGestureState.seekAmount ?: 0L,
-                        seekAmountFormatted = seekGestureState.seekAmountFormatted,
-                        seekToPositionFormatted = seekGestureState.seekToPositionFormated,
-                        modifier = Modifier.padding(top = topMargin),
-                    )
+                if (!isInPictureInPictureMode) {
+                    val topMargin = if (controlsVisibilityState.controlsVisible) {
+                        12.dp
+                    } else {
+                        topSafePadding + 16.dp
+                    }
+                    when {
+                        seekGestureState.seekAmount != null -> SeekFeedbackPill(
+                            seekAmountMs = seekGestureState.seekAmount ?: 0L,
+                            seekAmountFormatted = seekGestureState.seekAmountFormatted,
+                            seekToPositionFormatted = seekGestureState.seekToPositionFormated,
+                            modifier = Modifier.padding(top = topMargin),
+                        )
 
-                    videoZoomAndContentScaleState.isZooming -> InfoPill(
-                        info = "${(videoZoomAndContentScaleState.zoom * 100).toInt()}%",
-                        modifier = Modifier.padding(top = topMargin),
-                    )
+                        videoZoomAndContentScaleState.isZooming -> InfoPill(
+                            info = "${(videoZoomAndContentScaleState.zoom * 100).toInt()}%",
+                            modifier = Modifier.padding(top = topMargin),
+                        )
+                    }
                 }
             }
             AnimatedVisibility(
-                visible =
+                visible = !isInPictureInPictureMode &&
                     controlsVisibilityState.controlsVisible &&
-                        !controlsVisibilityState.controlsLocked,
+                    !controlsVisibilityState.controlsLocked,
                 enter = fadeIn(),
                 exit = fadeOut(),
             ) {
@@ -140,6 +144,7 @@ fun PlayerControls(
                         controlsVisibilityState.showControls()
                         controlsVisibilityState.lockControls()
                     },
+                    onChaptersClick = { onShowOverlay(OverlayView.CHAPTERS) },
                     onVideoContentScaleClick = {
                         onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE)
                     },
@@ -152,7 +157,8 @@ fun PlayerControls(
             }
         }
         AnimatedVisibility(
-            visible = !controlsVisibilityState.controlsVisible || controlsVisibilityState.controlsLocked,
+            visible = !isInPictureInPictureMode &&
+                (!controlsVisibilityState.controlsVisible || controlsVisibilityState.controlsLocked),
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter),

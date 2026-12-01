@@ -43,6 +43,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Headset
@@ -418,6 +419,7 @@ fun ControlsTopView(
     onAudioClick: () -> Unit = {},
     onSubtitleClick: () -> Unit = {},
     onPlaybackSpeedClick: () -> Unit = {},
+    onPlaylistClick: () -> Unit = {},
     onPlayInBackgroundClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -627,6 +629,18 @@ fun ControlsTopView(
                     imageVector = Icons.Rounded.ScreenRotationAlt,
                     contentDescription = stringResource(R.string.rotate_screen),
                     modifier = Modifier.size(20.dp),
+                )
+            }
+
+            PlayerButton(
+                modifier = Modifier.size(40.dp),
+                onClick = onPlaylistClick,
+                containerColor = PlayerButtonBlackAlpha,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                    contentDescription = stringResource(R.string.now_playing),
+                    modifier = Modifier.size(22.dp),
                 )
             }
 

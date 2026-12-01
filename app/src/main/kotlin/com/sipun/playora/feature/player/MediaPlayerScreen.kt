@@ -139,6 +139,7 @@ internal fun MediaPlayerContent(
         enableBrightnessGesture = playerPreferences.enableBrightnessSwipeGesture,
         volumeGestureSensitivity = 1.0f,
         brightnessGestureSensitivity = 1.0f,
+        onBrightnessGestureEnd = { onAction(PlayerAction.UpdatePlayerBrightness(it)) },
     )
     PlayerOrientationEffect(
         player = player,
@@ -213,7 +214,7 @@ internal fun MediaPlayerContent(
     LifecycleEventEffect(Lifecycle.Event.ON_START) {
         brightnessState.setBrightness(playerPreferences.playerBrightness)
     }
-    LaunchedEffect(brightnessState.currentBrightness) {
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         onAction(PlayerAction.UpdatePlayerBrightness(brightnessState.currentBrightness))
     }
 
@@ -275,6 +276,7 @@ internal fun MediaPlayerContent(
                 videoZoomAndContentScaleState = videoZoomAndContentScaleState,
                 dpadUpDown = api?.dpadUpDown,
                 isPipSupported = pictureInPictureState.isPipSupported,
+                isInPictureInPictureMode = pictureInPictureState.isInPictureInPictureMode,
                 onPictureInPictureClick = {
                     val entered = pictureInPictureState.enterPictureInPictureMode()
                     if (!entered && !pictureInPictureState.hasPipPermission) {
@@ -287,12 +289,14 @@ internal fun MediaPlayerContent(
                     }
                 },
             )
-            PlayerVerticalGestureIndicators(
-                activeGesture = volumeAndBrightnessGestureState.activeGesture,
-                volumePercentage = volumeState.volumePercentage,
-                maxVolumePercentage = volumeState.maxVolumePercentage,
-                brightnessPercentage = brightnessState.brightnessPercentage,
-            )
+            if (!pictureInPictureState.isInPictureInPictureMode) {
+                PlayerVerticalGestureIndicators(
+                    activeGesture = volumeAndBrightnessGestureState.activeGesture,
+                    volumePercentage = volumeState.volumePercentage,
+                    maxVolumePercentage = volumeState.maxVolumePercentage,
+                    brightnessPercentage = brightnessState.brightnessPercentage,
+                )
+            }
 
             resumePromptPositionMs?.let { resumePos ->
                 AppGlassModalOverlay(

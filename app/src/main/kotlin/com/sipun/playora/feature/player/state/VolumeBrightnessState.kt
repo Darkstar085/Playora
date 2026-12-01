@@ -341,6 +341,7 @@ fun rememberVolumeAndBrightnessGestureState(
     enableBrightnessGesture: Boolean,
     volumeGestureSensitivity: Float,
     brightnessGestureSensitivity: Float,
+    onBrightnessGestureEnd: (Float) -> Unit = {},
 ): VolumeAndBrightnessGestureState {
     val coroutineScope = rememberCoroutineScope()
     val volumeAndBrightnessGestureState = remember(
@@ -350,6 +351,7 @@ fun rememberVolumeAndBrightnessGestureState(
         enableBrightnessGesture,
         volumeGestureSensitivity,
         brightnessGestureSensitivity,
+        onBrightnessGestureEnd,
     ) {
         VolumeAndBrightnessGestureState(
             volumeState = volumeState,
@@ -359,6 +361,7 @@ fun rememberVolumeAndBrightnessGestureState(
             volumeGestureSensitivity = volumeGestureSensitivity,
             brightnessGestureSensitivity = brightnessGestureSensitivity,
             coroutineScope = coroutineScope,
+            onBrightnessGestureEnd = onBrightnessGestureEnd,
         )
     }
     return volumeAndBrightnessGestureState
@@ -373,6 +376,7 @@ class VolumeAndBrightnessGestureState(
     private val volumeGestureSensitivity: Float,
     private val brightnessGestureSensitivity: Float,
     private val coroutineScope: CoroutineScope,
+    private val onBrightnessGestureEnd: (Float) -> Unit = {},
 ) {
     var activeGesture: VerticalGesture? by mutableStateOf(value = null)
         private set
@@ -415,9 +419,14 @@ class VolumeAndBrightnessGestureState(
     }
 
     fun onDragEnd() {
+        val endedGesture = activeGesture
         startingY = 0f
         startVolumePercentage = 0
         startBrightnessPercentage = 0
+
+        if (endedGesture == VerticalGesture.BRIGHTNESS) {
+            onBrightnessGestureEnd(brightnessState.currentBrightness)
+        }
 
         job?.cancel()
         job = coroutineScope.launch {

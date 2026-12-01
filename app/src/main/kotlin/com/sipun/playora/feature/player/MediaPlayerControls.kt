@@ -58,6 +58,7 @@ internal fun MediaPlayerControls(
     seekGestureState: SeekGestureState,
     videoZoomAndContentScaleState: VideoZoomAndContentScaleState,
     isPipSupported: Boolean,
+    isInPictureInPictureMode: Boolean = false,
     onPictureInPictureClick: () -> Unit,
     modifier: Modifier = Modifier,
     dpadUpDown: Int? = null,
@@ -77,7 +78,14 @@ internal fun MediaPlayerControls(
     )
     var overlayView by remember { mutableStateOf<OverlayView?>(value = null) }
 
+    LaunchedEffect(isInPictureInPictureMode) {
+        if (isInPictureInPictureMode) {
+            overlayView = null
+        }
+    }
+
     fun showOverlay(overlay: OverlayView) {
+        if (isInPictureInPictureMode) return
         controlsVisibilityState.hideControls()
         overlayView = overlay
     }
@@ -108,17 +116,19 @@ internal fun MediaPlayerControls(
                     overlayView == null && keyInputState.onKeyEvent(keyEvent = keyEvent)
                 },
         ) {
-            PlayerGestureIndicators(tapGestureState = tapGestureState)
-            DpadSeekIndicator(
-                visible = keyInputState.isSeeking && keyInputState.seekOffsetMs != 0L,
-                offsetMs = keyInputState.seekOffsetMs,
-                positionMs = keyInputState.seekPositionMs,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = topSafePadding + 16.dp),
-            )
+            if (!isInPictureInPictureMode) {
+                PlayerGestureIndicators(tapGestureState = tapGestureState)
+                DpadSeekIndicator(
+                    visible = keyInputState.isSeeking && keyInputState.seekOffsetMs != 0L,
+                    offsetMs = keyInputState.seekOffsetMs,
+                    positionMs = keyInputState.seekPositionMs,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = topSafePadding + 16.dp),
+                )
+            }
 
-            if (controlsVisibilityState.controlsVisible && controlsVisibilityState.controlsLocked) {
+            if (!isInPictureInPictureMode && controlsVisibilityState.controlsVisible && controlsVisibilityState.controlsLocked) {
                 PlayerLockedControls(
                     onUnlockControls = controlsVisibilityState::unlockControls,
                 )
@@ -135,6 +145,7 @@ internal fun MediaPlayerControls(
                     progressState = progressState,
                     chaptersState = chaptersState,
                     isPipSupported = isPipSupported,
+                    isInPictureInPictureMode = isInPictureInPictureMode,
                     onShowOverlay = ::showOverlay,
                     onBackClick = { onAction(PlayerAction.NavigateUp) },
                     onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },
@@ -143,25 +154,27 @@ internal fun MediaPlayerControls(
                 )
             }
 
-            key(videoZoomAndContentScaleState.contentScaleIndicatorKey) {
-                AnimatedVisibility(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = topSafePadding + 16.dp),
-                    visible = videoZoomAndContentScaleState.showContentScaleIndicator,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                ) {
-                    InfoPill(
-                        info = stringResource(videoZoomAndContentScaleState.videoContentScale.nameRes()),
-                    )
+            if (!isInPictureInPictureMode) {
+                key(videoZoomAndContentScaleState.contentScaleIndicatorKey) {
+                    AnimatedVisibility(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = topSafePadding + 16.dp),
+                        visible = videoZoomAndContentScaleState.showContentScaleIndicator,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        InfoPill(
+                            info = stringResource(videoZoomAndContentScaleState.videoContentScale.nameRes()),
+                        )
+                    }
                 }
-            }
 
-            OverlayShowView(
-                player = player,
-                overlayView = overlayView,
-                videoDecoderMode = state.decoderServiceState.videoMode,
+                OverlayShowView(
+                    player = player,
+                    overlayView = overlayView,
+                    chaptersState = chaptersState,
+                    videoDecoderMode = state.decoderServiceState.videoMode,
                 audioDecoderMode = state.decoderServiceState.audioMode,
                 activeVideoDecoderMode = state.decoderServiceState.activeVideoMode,
                 activeAudioDecoderMode = state.decoderServiceState.activeAudioMode,
@@ -180,7 +193,8 @@ internal fun MediaPlayerControls(
                 },
                 onVideoContentScaleChanged =
                     videoZoomAndContentScaleState::onVideoContentScaleChanged,
-            )
+                )
+            }
         }
     }
 

@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
@@ -54,14 +53,8 @@ fun PlayerContentFrame(
                 .toContentScale(),
             sourceSizeDp = presentationState.videoSizeDp?.let { size ->
                 size.copy(
-                    width = with(LocalDensity.current) {
-                        (
-                                displayAspectRatio?.let {
-                                    size.height * it
-                                } ?: size.width
-                                ).toDp().value
-                    },
-                    height = with(LocalDensity.current) { size.height.toDp().value },
+                    width = displayAspectRatio?.let { size.height * it } ?: size.width,
+                    height = size.height,
                 )
             },
         )

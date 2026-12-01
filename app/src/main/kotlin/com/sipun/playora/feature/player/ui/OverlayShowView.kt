@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import com.sipun.playora.core.model.VideoContentScale
 import com.sipun.playora.feature.player.extensions.noRippleClickable
 import com.sipun.playora.feature.player.model.DecoderMode
+import com.sipun.playora.feature.player.state.ChaptersState
 import com.sipun.playora.feature.player.state.SubtitleOptionsEvent
 
 @OptIn(UnstableApi::class)
@@ -18,6 +19,7 @@ import com.sipun.playora.feature.player.state.SubtitleOptionsEvent
 fun BoxScope.OverlayShowView(
     player: Player,
     overlayView: OverlayView?,
+    chaptersState: ChaptersState,
     videoDecoderMode: DecoderMode?,
     audioDecoderMode: DecoderMode?,
     activeVideoDecoderMode: DecoderMode? = null,
@@ -81,6 +83,21 @@ fun BoxScope.OverlayShowView(
         onVideoContentScaleChanged = onVideoContentScaleChanged,
         onDismiss = onDismiss,
     )
+
+    PlaylistView(
+        show = overlayView == OverlayView.PLAYLIST,
+        player = player,
+    )
+
+    ChaptersView(
+        show = overlayView == OverlayView.CHAPTERS,
+        chapters = chaptersState.chapters,
+        currentChapterIndex = chaptersState.currentChapterIndex,
+        onChapterSelected = { chapter ->
+            player.seekTo(chapter.startTimeMs)
+            onDismiss()
+        },
+    )
 }
 
 val Configuration.isPortrait: Boolean
@@ -92,4 +109,6 @@ enum class OverlayView {
     SUBTITLE_SELECTOR,
     PLAYBACK_SPEED,
     VIDEO_CONTENT_SCALE,
+    PLAYLIST,
+    CHAPTERS,
 }
