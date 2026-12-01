@@ -128,7 +128,7 @@
 |--------------------------|-------------------------------------------------------------------------------------------|
 | **Language**             | Kotlin 2.4.21, Java 17                                                                    |
 | **Android Target**       | Min API 31 (Android 12), Target / Compile API 37                                          |
-| **Build System**         | Gradle 9.9.2, Android Gradle Plugin 9.5.3, KSP 2.3.14                                     |
+| **Build System**         | Gradle 9.9.3, Android Gradle Plugin 9.5.3, KSP 2.3.14                                     |
 | **UI Framework**         | Jetpack Compose (BOM 2026.11.01), Material 3 1.5.0, Compose Navigation 3, Vitro (Glass)   |
 | **Media Engine**         | AndroidX Media3 1.11.1 (ExoPlayer, Session, UI), NextLib Extended 1.1.0                   |
 | **Dependency Injection** | Koin 4.2.2 (Core, Android, Compose ViewModel, Annotations)                                |
