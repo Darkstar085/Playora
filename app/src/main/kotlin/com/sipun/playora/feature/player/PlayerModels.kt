@@ -6,7 +6,6 @@ import com.sipun.playora.R
 import com.sipun.nextlib.media3ext.ffdecoder.DecoderMode as NextDecoderMode
 
 enum class DecoderMode {
-    AUTO,
     HARDWARE,
     HW_PLUS,
     FFMPEG,
@@ -14,14 +13,12 @@ enum class DecoderMode {
 
     val systemDecoderMode: NextDecoderMode
         get() = when (this) {
-            AUTO -> NextDecoderMode.AUTO
             HARDWARE, HW_PLUS -> NextDecoderMode.SYSTEM
             FFMPEG -> NextDecoderMode.FFMPEG
         }
 }
 
 internal fun NextDecoderMode.playerMode(): DecoderMode = when (this) {
-    NextDecoderMode.AUTO -> DecoderMode.AUTO
     NextDecoderMode.FFMPEG -> DecoderMode.FFMPEG
     else -> DecoderMode.HARDWARE
 }
@@ -29,7 +26,6 @@ internal fun NextDecoderMode.playerMode(): DecoderMode = when (this) {
 @get:StringRes
 val DecoderMode.labelRes: Int
     get() = when (this) {
-        DecoderMode.AUTO -> R.string.auto
         DecoderMode.HARDWARE -> R.string.decoder_mode_hardware
         DecoderMode.HW_PLUS -> R.string.decoder_mode_hardware_plus
         DecoderMode.FFMPEG -> R.string.decoder_mode_app_software
@@ -38,7 +34,6 @@ val DecoderMode.labelRes: Int
 @get:StringRes
 val DecoderMode.descriptionRes: Int
     get() = when (this) {
-        DecoderMode.AUTO -> R.string.decoder_auto_description
         DecoderMode.HARDWARE -> R.string.decoder_system_description
         DecoderMode.HW_PLUS -> R.string.decoder_hardware_plus_description
         DecoderMode.FFMPEG -> R.string.decoder_app_software_description

@@ -75,7 +75,7 @@ internal val MediaItem.usesFfmpegExtractor: Boolean
 
 internal val MediaItem.videoDecoderBackend: DecoderMode
     get() = when {
-        mediaMetadata.videoDecoderMode == DecoderMode.FFMPEG -> DecoderMode.FFMPEG
+        (mediaMetadata.videoDecoderMode ?: DecoderMode.FFMPEG) == DecoderMode.FFMPEG -> DecoderMode.FFMPEG
         usesFfmpegExtractor -> DecoderMode.HW_PLUS
         else -> DecoderMode.HARDWARE
     }
@@ -88,7 +88,7 @@ internal fun MediaItem.withVideoDecoder(
     ffmpegExtraction = when (mode) {
         DecoderMode.HW_PLUS -> true
         DecoderMode.FFMPEG -> useFfmpegForSoftware
-        DecoderMode.HARDWARE, DecoderMode.AUTO -> false
+        DecoderMode.HARDWARE -> false
     },
 )
 

@@ -91,6 +91,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
@@ -108,6 +109,7 @@ class PlayerService : MediaSessionService() {
     )
     private var mediaSession: MediaSession? = null
     private var artworkLoadJob: Job? = null
+    private var seekRecoveryJob: Job? = null
 
     private val preferencesRepository: PreferencesRepository by inject()
 
@@ -189,29 +191,21 @@ class PlayerService : MediaSessionService() {
             output: Any,
             renderTimeMs: Long,
         ) {
+            seekRecoveryJob?.cancel()
+            seekRecoveryJob = null
             Logger.logInfo(
                 tag = DECODER_LOG_TAG,
                 message = "Rendered first frame with video=${decoderManager.activeVideoMode}",
             )
             val player = mediaSession?.player ?: return
-            val requestedMode = player.currentMediaItem?.mediaMetadata?.videoDecoderMode ?: DecoderMode.AUTO
             val mode = player.currentMediaItem?.videoDecoderBackend ?: return
             val activeMode = decoderManager.activeVideoMode?.playerMode()
-            val resolvedMode = if (requestedMode == DecoderMode.AUTO && activeMode != null) {
-                if (activeMode == DecoderMode.HARDWARE && player.currentMediaItem?.usesFfmpegExtractor == true) {
-                    DecoderMode.HW_PLUS
-                } else {
-                    activeMode
-                }
-            } else {
-                mode
-            }
             if (eventTime.timeline == player.currentTimeline &&
                 eventTime.windowIndex == player.currentMediaItemIndex &&
                 renderTimeMs >= (videoDecoderSelectionTimeMs ?: 0L) &&
-                (requestedMode == DecoderMode.AUTO || (activeMode == DecoderMode.FFMPEG) == (mode == DecoderMode.FFMPEG))
+                (activeMode == DecoderMode.FFMPEG) == (mode == DecoderMode.FFMPEG)
             ) {
-                decoderRecoveryManager.onVideoReady(resolvedMode)
+                decoderRecoveryManager.onVideoReady(mode)
             }
         }
 
@@ -248,8 +242,8 @@ class PlayerService : MediaSessionService() {
                 pendingSourceReloadId = null
             } else {
                 decoderRecoveryManager.onMediaItemChanged(
-                    videoMode = mediaItem?.mediaMetadata?.videoDecoderMode ?: DecoderMode.AUTO,
-                    audioMode = mediaItem?.mediaMetadata?.audioDecoderMode ?: DecoderMode.AUTO,
+                    videoMode = mediaItem?.mediaMetadata?.videoDecoderMode ?: DecoderMode.FFMPEG,
+                    audioMode = mediaItem?.mediaMetadata?.audioDecoderMode ?: DecoderMode.FFMPEG,
                 )
                 videoDecoderSelectionTimeMs = null
                 ffmpegReaderFailed = false
@@ -283,6 +277,9 @@ class PlayerService : MediaSessionService() {
                 newPosition,
                 reason,
             )
+            if (reason == DISCONTINUITY_REASON_SEEK) {
+                recoverStalledHardwareSeek(newPosition.mediaItem, newPosition.positionMs)
+            }
             val oldMediaItem = oldPosition.mediaItem ?: return
 
             when (reason) {
@@ -1300,29 +1297,12 @@ class PlayerService : MediaSessionService() {
     ) {
         val item = mediaSession?.player?.currentMediaItem ?: return
         val requestedMode = when (trackType) {
-            DecoderTrackType.VIDEO -> item.mediaMetadata.videoDecoderMode ?: DecoderMode.AUTO
-            DecoderTrackType.AUDIO -> item.mediaMetadata.audioDecoderMode ?: DecoderMode.AUTO
-        }
-        val activeMode = when (trackType) {
-            DecoderTrackType.VIDEO -> decoderManager.activeVideoMode?.playerMode()
-            DecoderTrackType.AUDIO -> decoderManager.activeAudioMode?.playerMode()
+            DecoderTrackType.VIDEO -> item.mediaMetadata.videoDecoderMode ?: DecoderMode.FFMPEG
+            DecoderTrackType.AUDIO -> item.mediaMetadata.audioDecoderMode ?: DecoderMode.FFMPEG
         }
         val mode = when (trackType) {
-            DecoderTrackType.VIDEO -> if (requestedMode == DecoderMode.AUTO && activeMode != null) {
-                if (activeMode == DecoderMode.HARDWARE && item.usesFfmpegExtractor) {
-                    DecoderMode.HW_PLUS
-                } else {
-                    activeMode
-                }
-            } else {
-                item.videoDecoderBackend
-            }
-
-            DecoderTrackType.AUDIO -> if (requestedMode == DecoderMode.AUTO && activeMode == DecoderMode.FFMPEG) {
-                DecoderMode.FFMPEG
-            } else {
-                requestedMode
-            }
+            DecoderTrackType.VIDEO -> item.videoDecoderBackend
+            DecoderTrackType.AUDIO -> requestedMode
         }
         val recentVideoSelection = videoDecoderSelectionTimeMs?.let {
             SystemClock.elapsedRealtime() - it < DECODER_RESTART_WINDOW_MS
@@ -1334,12 +1314,34 @@ class PlayerService : MediaSessionService() {
             retrySoftwareReader = retrySoftwareReader,
             canTryHwPlus = trackType == DecoderTrackType.VIDEO && !ffmpegReaderFailed &&
                 item.copy(videoDecoderMode = DecoderMode.HW_PLUS).usesFfmpegExtractor,
-            showConfirmation = requestedMode != DecoderMode.AUTO &&
-                (trackType == DecoderTrackType.AUDIO || initializing || recentVideoSelection),
+            showConfirmation = trackType == DecoderTrackType.AUDIO || initializing || recentVideoSelection,
         )
         publishDecoderState()
         if (retry == null) return
         serviceScope.launch { retryDecoderWith(retry) }
+    }
+
+    private fun recoverStalledHardwareSeek(mediaItem: MediaItem?, positionMs: Long) {
+        seekRecoveryJob?.cancel()
+        if (mediaItem?.videoDecoderBackend != DecoderMode.HARDWARE ||
+            mediaItem.usesFfmpegExtractor ||
+            !mediaItem.copy(videoDecoderMode = DecoderMode.HW_PLUS).usesFfmpegExtractor
+        ) return
+        seekRecoveryJob = serviceScope.launch {
+            delay(SEEK_RECOVERY_TIMEOUT_MS)
+            val player = mediaSession?.player ?: return@launch
+            if (player.currentMediaItem?.mediaId != mediaItem.mediaId ||
+                player.playbackState == Player.STATE_READY
+            ) return@launch
+            val retry = decoderRecoveryManager.onDecoderFailure(
+                trackType = DecoderTrackType.VIDEO,
+                mode = DecoderMode.HARDWARE,
+                canTryHwPlus = true,
+                showConfirmation = false,
+            ) ?: return@launch
+            player.seekTo(positionMs)
+            retryDecoderWith(retry)
+        }
     }
 
     private fun selectDecoder(trackType: DecoderTrackType, mode: DecoderMode) {
@@ -1384,8 +1386,8 @@ class PlayerService : MediaSessionService() {
     }
 
     private fun restoreDecoderChoices(mediaItem: MediaItem?) {
-        val videoMode = mediaItem?.mediaMetadata?.videoDecoderMode ?: DecoderMode.AUTO
-        val audioMode = mediaItem?.mediaMetadata?.audioDecoderMode ?: DecoderMode.AUTO
+        val videoMode = mediaItem?.mediaMetadata?.videoDecoderMode ?: DecoderMode.FFMPEG
+        val audioMode = mediaItem?.mediaMetadata?.audioDecoderMode ?: DecoderMode.FFMPEG
         selectDecoder(
             DecoderTrackType.VIDEO,
             mode = videoMode,
@@ -1501,6 +1503,7 @@ private val DecoderTrackType.mediaTrackType: Int
     }
 
 private const val DECODER_RESTART_WINDOW_MS = 5_000L
+private const val SEEK_RECOVERY_TIMEOUT_MS = 2_000L
 private const val DECODER_LOG_TAG = "Decoder"
 private const val MAX_SESSION_ARTWORK_SIZE = 500
 

@@ -510,15 +510,8 @@ fun ControlsTopView(
                         contentDescription = stringResource(R.string.select_subtitle_track_desc),
                     )
                 }
-                val selectedMode = videoDecoderMode ?: DecoderMode.AUTO
-                val decoderText = if (selectedMode == DecoderMode.AUTO && activeVideoDecoderMode != null) {
-                    stringResource(
-                        R.string.decoder_mode_auto_active,
-                        stringResource(activeVideoDecoderMode.labelRes),
-                    )
-                } else {
-                    stringResource(selectedMode.labelRes)
-                }
+                val selectedMode = videoDecoderMode ?: DecoderMode.FFMPEG
+                val decoderText = stringResource(selectedMode.labelRes)
                 PlayerButton(
                     modifier = Modifier
                         .semantics { contentDescription = decoderDescription }

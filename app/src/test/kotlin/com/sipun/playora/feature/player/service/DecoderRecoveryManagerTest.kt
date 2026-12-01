@@ -112,32 +112,32 @@ class DecoderRecoveryManagerTest {
     }
 
     @Test
-    fun automaticAudioFailureRetriesFfmpegWithoutConfirmation() {
+    fun defaultAudioFailureRetriesHardwareWithoutConfirmation() {
         val manager = DecoderRecoveryManager()
 
         val retry = manager.onDecoderFailure(
             audio,
-            DecoderMode.AUTO,
+            DecoderMode.FFMPEG,
         )
 
-        assertEquals(DecoderRetry(audio, DecoderMode.FFMPEG), retry)
+        assertEquals(DecoderRetry(audio, DecoderMode.HARDWARE), retry)
         assertTrue(manager.takeRetry(checkNotNull(retry)))
         assertEquals(DecoderRecoveryStatus.RECOVERING, manager.state.status)
     }
 
     @Test
-    fun automaticFailureRetriesFfmpegOnce() {
+    fun defaultVideoFailureRetriesHardwareWithoutConfirmation() {
         val manager = DecoderRecoveryManager()
         val retry = checkNotNull(
             manager.onDecoderFailure(
                 video,
-                DecoderMode.AUTO,
+                DecoderMode.FFMPEG,
             ),
         )
         assertEquals(
             DecoderRetry(
                 video,
-                DecoderMode.FFMPEG,
+                DecoderMode.HARDWARE,
             ),
             retry,
         )
@@ -221,7 +221,7 @@ class DecoderRecoveryManagerTest {
             ),
             manager.onDecoderFailure(
                 video,
-                DecoderMode.AUTO,
+                DecoderMode.HARDWARE,
                 canTryHwPlus = true,
             ),
         )
@@ -377,25 +377,21 @@ class DecoderRecoveryManagerTest {
             com.sipun.nextlib.media3ext.ffdecoder.DecoderMode.FFMPEG,
             DecoderMode.FFMPEG.systemDecoderMode
         )
-        assertEquals(
-            com.sipun.nextlib.media3ext.ffdecoder.DecoderMode.AUTO,
-            DecoderMode.AUTO.systemDecoderMode
-        )
     }
 
     @Test
-    fun mediaItemChangeResetsManualSelectionToAutoWithoutConfirmation() {
+    fun mediaItemChangeResetsManualSelectionToFfmpegWithoutConfirmation() {
         val manager = DecoderRecoveryManager()
         manager.onUserSelection(video, DecoderMode.HARDWARE)
         manager.onUserSelection(audio, DecoderMode.HARDWARE)
 
         manager.onMediaItemChanged()
 
-        val videoRetry = manager.onDecoderFailure(video, DecoderMode.AUTO)
-        val audioRetry = manager.onDecoderFailure(audio, DecoderMode.AUTO)
+        val videoRetry = manager.onDecoderFailure(video, DecoderMode.FFMPEG)
+        val audioRetry = manager.onDecoderFailure(audio, DecoderMode.FFMPEG)
 
-        assertEquals(DecoderRetry(video, DecoderMode.FFMPEG), videoRetry)
-        assertEquals(DecoderRetry(audio, DecoderMode.FFMPEG), audioRetry)
+        assertEquals(DecoderRetry(video, DecoderMode.HARDWARE), videoRetry)
+        assertEquals(DecoderRetry(audio, DecoderMode.HARDWARE), audioRetry)
         assertEquals(DecoderRecoveryStatus.RECOVERING, manager.state.status)
     }
 }

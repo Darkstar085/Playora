@@ -148,11 +148,9 @@
 
     <string name="decoder">Decoder</string>
     <string name="select_decoders">Select decoders</string>
-    <string name="decoder_mode_auto_active">Auto (%1$s)</string>
     <string name="decoder_mode_hardware">HW</string>
     <string name="decoder_mode_hardware_plus">HW+</string>
     <string name="decoder_mode_app_software">SW</string>
-    <string name="decoder_auto_description">Automatically chooses best hardware or software decoder</string>
     <string name="decoder_system_description">Android system decoders (hardware or software)</string>
     <string name="decoder_hardware_plus_description">FFmpeg container reader with Android system decoders</string>
     <string name="decoder_app_software_description">Bundled FFmpeg software decoder</string>

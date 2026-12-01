@@ -265,12 +265,8 @@ fun BoxScope.DecoderSelectorView(
                         }
 
                         val currentMode = when (selectedTrackType) {
-                            DecoderTrackType.VIDEO -> videoMode ?: DecoderMode.AUTO
-                            DecoderTrackType.AUDIO -> audioMode ?: DecoderMode.AUTO
-                        }
-                        val activeMode = when (selectedTrackType) {
-                            DecoderTrackType.VIDEO -> activeVideoMode
-                            DecoderTrackType.AUDIO -> activeAudioMode
+                            DecoderTrackType.VIDEO -> videoMode ?: DecoderMode.FFMPEG
+                            DecoderTrackType.AUDIO -> audioMode ?: DecoderMode.FFMPEG
                         }
                         val onSelectMode = when (selectedTrackType) {
                             DecoderTrackType.VIDEO -> onVideoModeSelected
@@ -280,14 +276,12 @@ fun BoxScope.DecoderSelectorView(
                         val modes = remember(selectedTrackType) {
                             when (selectedTrackType) {
                                 DecoderTrackType.VIDEO -> listOf(
-                                    DecoderMode.AUTO,
                                     DecoderMode.HARDWARE,
                                     DecoderMode.HW_PLUS,
                                     DecoderMode.FFMPEG,
                                 )
 
                                 DecoderTrackType.AUDIO -> listOf(
-                                    DecoderMode.AUTO,
                                     DecoderMode.HARDWARE,
                                     DecoderMode.FFMPEG,
                                 )
@@ -307,16 +301,8 @@ fun BoxScope.DecoderSelectorView(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             modes.forEach { mode ->
-                                val label = if (mode == DecoderMode.AUTO && activeMode != null) {
-                                    stringResource(
-                                        R.string.decoder_mode_auto_active,
-                                        stringResource(activeMode.labelRes),
-                                    )
-                                } else {
-                                    stringResource(mode.labelRes)
-                                }
                                 DecoderModeRow(
-                                    label = label,
+                                    label = stringResource(mode.labelRes),
                                     description = stringResource(mode.descriptionRes),
                                     isSelected = currentMode == mode,
                                     onClick = { onSelectMode(mode) },
