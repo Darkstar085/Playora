@@ -130,7 +130,7 @@
 | **Android Target**       | Min API 31 (Android 12), Target / Compile API 37                                          |
 | **Build System**         | Gradle 9.9.3, Android Gradle Plugin 9.5.3, KSP 2.3.14                                     |
 | **UI Framework**         | Jetpack Compose (BOM 2026.11.01), Material 3 1.5.0, Compose Navigation 3, Vitro (Glass)   |
-| **Media Engine**         | AndroidX Media3 1.11.1 (ExoPlayer, Session, UI), NextLib Extended 1.1.0                   |
+| **Media Engine**         | AndroidX Media3 1.11.1 (ExoPlayer, Session, UI), NextLib Extended 1.2.0                   |
 | **Dependency Injection** | Koin 4.2.2 (Core, Android, Compose ViewModel, Annotations)                                |
 | **Local Persistence**    | Room 2.8.5, DataStore Core 1.3.0                                                          |
 | **Concurrency**          | Kotlin Coroutines & Flow 1.11.0                                                           |
