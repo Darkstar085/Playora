@@ -741,8 +741,8 @@ class PlayerActivity : ComponentActivity() {
     }
 
     private fun finishAndStopPlayerSession() {
-        finish()
         mediaController?.stopPlayerSession()
+        finish()
     }
 
     override fun onWindowAttributesChanged(params: WindowManager.LayoutParams?) {

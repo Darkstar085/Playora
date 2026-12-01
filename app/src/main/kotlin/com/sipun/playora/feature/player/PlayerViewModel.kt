@@ -89,6 +89,14 @@ class PlayerViewModel(
             is PlayerAction.OnVideoZoomEvent -> onVideoZoomEvent(action.event)
 
             is PlayerAction.OnSubtitleOptionEvent -> onSubtitleOptionEvent(action.event)
+
+            is PlayerAction.ResetPlaybackPosition -> resetPlaybackPosition(action.uri)
+        }
+    }
+
+    private fun resetPlaybackPosition(uri: String) {
+        viewModelScope.launch {
+            mediaRepository.updateMediumPosition(uri = uri, position = 0L)
         }
     }
 
@@ -224,4 +232,5 @@ sealed interface PlayerAction {
     data object ToggleTimeDisplay : PlayerAction
     data class OnVideoZoomEvent(val event: VideoZoomEvent) : PlayerAction
     data class OnSubtitleOptionEvent(val event: SubtitleOptionsEvent) : PlayerAction
+    data class ResetPlaybackPosition(val uri: String) : PlayerAction
 }

@@ -120,6 +120,8 @@
     <string name="autoplay_settings">Autoplay</string>
     <string name="autoplay_settings_description">Automatically play the next video in the current folder</string>
     <string name="resume">Resume</string>
+    <string name="resume_from_position">Do you want to resume from %1$s?</string>
+    <string name="start_over">Start over</string>
     <string name="resume_description">Select whether to resume played videos from the point where you stopped</string>
     <string name="background_play">Background play</string>
     <string name="background_play_description">Play in background when tapped on home or screen is locked.</string>

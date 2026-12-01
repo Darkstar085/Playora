@@ -248,6 +248,12 @@ class PlayerService : MediaSessionService() {
                 videoDecoderSelectionTimeMs = null
                 ffmpegReaderFailed = false
             }
+            val seekPosition = mediaItem?.mediaMetadata?.positionMs?.takeIf {
+                !sourceReload && mediaItem.hasApiPosition
+            }
+            if (seekPosition != null) {
+                mediaSession?.player?.seekTo(seekPosition)
+            }
             restoreDecoderChoices(mediaItem)
             isMediaItemReady = false
             loadArtworkForCurrentMediaItem()
@@ -256,13 +262,6 @@ class PlayerService : MediaSessionService() {
                     playerSpecificSubtitleDelayMilliseconds =
                         metadata.subtitleDelayMilliseconds ?: 0L
                     playerSpecificSubtitleSpeed = metadata.subtitleSpeed ?: 1f
-                }
-
-                metadata.positionMs?.takeIf {
-                    mediaItem.hasApiPosition ||
-                            playerPreferences.resume == Resume.YES
-                }?.let {
-                    mediaSession?.player?.seekTo(it)
                 }
             }
         }
@@ -306,6 +305,10 @@ class PlayerService : MediaSessionService() {
                 }
 
                 DISCONTINUITY_REASON_REMOVE -> {
+                    if (oldMediaItem.mediaId == pendingSourceReloadId) return
+                    if (oldPosition.positionMs == 0L && (oldMediaItem.mediaMetadata.positionMs ?: 0L) > 0L) {
+                        return
+                    }
                     serviceScope.launch {
                         val durationMs = oldMediaItem.mediaMetadata.durationMs
                         val isAtEnd =
@@ -518,10 +521,12 @@ class PlayerService : MediaSessionService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             super.onIsPlayingChanged(isPlaying)
             mediaSession?.run {
+                val position = player.currentPosition
+                if (!isPlaying && position == 0L) return
                 serviceScope.launch {
                     mediaRepository.updateMediumPosition(
                         uri = player.currentMediaItem?.mediaId ?: return@launch,
-                        position = player.currentPosition,
+                        position = position,
                     )
                 }
             }
@@ -1079,10 +1084,13 @@ class PlayerService : MediaSessionService() {
             player.clearMediaItems()
             player.stop()
             mediaItem?.let {
-                mediaRepository.updateMediumPosition(
-                    uri = mediaItem.mediaId,
-                    position = position,
-                )
+                val hasPendingResume = position == 0L && (it.mediaMetadata.positionMs ?: 0L) > 0L
+                if (!hasPendingResume) {
+                    mediaRepository.updateMediumPosition(
+                        uri = mediaItem.mediaId,
+                        position = position,
+                    )
+                }
             }
         }
         if (generation == playbackRequestGeneration) stopSelf()
@@ -1171,6 +1179,17 @@ class PlayerService : MediaSessionService() {
                         ?: videoState?.subtitleDelayMilliseconds
                 val subtitleSpeed =
                     mediaItem.mediaMetadata.subtitleSpeed ?: videoState?.subtitleSpeed
+                val videoDecoderMode =
+                    mediaItem.mediaMetadata.videoDecoderMode ?: DecoderMode.FFMPEG
+                val ffmpegExtraction = if (mediaItem.mediaMetadata.videoDecoderMode != null) {
+                    mediaItem.mediaMetadata.ffmpegExtraction
+                } else {
+                    when (videoDecoderMode) {
+                        DecoderMode.HW_PLUS -> true
+                        DecoderMode.FFMPEG -> !ffmpegReaderFailed
+                        DecoderMode.HARDWARE -> false
+                    }
+                }
 
                 mediaItem.buildUpon().apply {
                     setSubtitleConfigurations(existingSubConfigurations + subConfigurations)
@@ -1178,6 +1197,7 @@ class PlayerService : MediaSessionService() {
                         MediaMetadata.Builder().apply {
                             setTitle(title)
                             setArtworkUri(artworkUri)
+                            setDurationMs(mediaItem.mediaMetadata.durationMs ?: video?.duration)
                             setExtras(
                                 positionMs = positionMs,
                                 videoScale = videoScale,
@@ -1187,9 +1207,9 @@ class PlayerService : MediaSessionService() {
                                 subtitleTrackIndex = subtitleTrackIndex,
                                 subtitleDelayMilliseconds = subtitleDelay,
                                 subtitleSpeed = subtitleSpeed,
-                                videoDecoderMode = mediaItem.mediaMetadata.videoDecoderMode,
+                                videoDecoderMode = videoDecoderMode,
                                 audioDecoderMode = mediaItem.mediaMetadata.audioDecoderMode,
-                                ffmpegExtraction = mediaItem.mediaMetadata.ffmpegExtraction,
+                                ffmpegExtraction = ffmpegExtraction,
                             )
                         }.build(),
                     )

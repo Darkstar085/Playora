@@ -3,30 +3,48 @@
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.sipun.playora.R
+import com.sipun.playora.core.common.Utils
+import com.sipun.playora.core.model.Resume
+import com.sipun.playora.core.ui.theme.AppGlassModalOverlay
 import com.sipun.playora.core.ui.theme.LocalGlassBackdrop
 import com.sipun.playora.core.ui.theme.LocalLiquidGlassEnabled
 import com.sipun.playora.core.ui.theme.appGlassBackdrop
+import com.sipun.playora.feature.player.extensions.positionMs
 import com.sipun.playora.feature.player.state.ControlsVisibilityState
 import com.sipun.playora.feature.player.state.PlayerOrientationEffect
 import com.sipun.playora.feature.player.state.rememberBrightnessState
@@ -46,6 +64,7 @@ import com.sipun.playora.feature.player.ui.PlayerVerticalGestureIndicators
 import com.sipun.playora.feature.player.ui.SubtitleConfiguration
 import com.sipun.playora.feature.player.utils.PlayerApi
 import io.github.itshedimisawi.vitro.rememberGlassBackdrop
+import com.sipun.playora.feature.player.utils.hasApiPosition
 import kotlin.time.Duration.Companion.seconds
 
 val LocalControlsVisibilityState = compositionLocalOf<ControlsVisibilityState?> { null }
@@ -126,6 +145,45 @@ internal fun MediaPlayerContent(
         orientationOverride = api?.orientation,
     )
     val errorState = rememberErrorState(player = player)
+    var resumePromptPositionMs by remember { mutableStateOf<Long?>(null) }
+    var promptedMediaId by rememberSaveable { mutableStateOf<String?>(null) }
+    DisposableEffect(player, playerPreferences.resume) {
+        fun maybePromptResume(item: MediaItem?) {
+            if (item == null || item.mediaId == promptedMediaId) return
+            if (item.hasApiPosition || playerPreferences.resume != Resume.YES) return
+            if (player.currentPosition > 1000L) {
+                promptedMediaId = item.mediaId
+                return
+            }
+            val savedPos = item.mediaMetadata.positionMs ?: return
+            val durationMs = item.mediaMetadata.durationMs?.takeIf { it > 0L }
+                ?: player.duration.takeIf { it > 0L }
+            val isPartiallyViewed = savedPos > 1000L &&
+                (durationMs == null || savedPos < durationMs - 1000L)
+            promptedMediaId = item.mediaId
+            if (isPartiallyViewed) {
+                resumePromptPositionMs = savedPos
+                player.pause()
+            }
+        }
+
+        maybePromptResume(player.currentMediaItem)
+        val listener = object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
+                    maybePromptResume(mediaItem)
+                }
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady && resumePromptPositionMs != null) {
+                    player.pause()
+                }
+            }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
     val cuesState = rememberCuesState(player = player)
     val subtitlePositionState = rememberSubtitlePositionState(
         savedOffsetY = playerPreferences.subtitleOffsetY,
@@ -235,6 +293,64 @@ internal fun MediaPlayerContent(
                 maxVolumePercentage = volumeState.maxVolumePercentage,
                 brightnessPercentage = brightnessState.brightnessPercentage,
             )
+
+            resumePromptPositionMs?.let { resumePos ->
+                AppGlassModalOverlay(
+                    onDismissRequest = {
+                        resumePromptPositionMs = null
+                        onAction(PlayerAction.NavigateUp)
+                    },
+                    dismissOnClickOutside = false,
+                    modifier = Modifier
+                        .padding(horizontal = 24.dp)
+                        .widthIn(min = 280.dp, max = 360.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.resume),
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.resume_from_position,
+                                Utils.formatDurationMillis(resumePos),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, androidx.compose.ui.Alignment.End),
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    val mediaId = player.currentMediaItem?.mediaId
+                                    resumePromptPositionMs = null
+                                    if (mediaId != null) {
+                                        onAction(PlayerAction.ResetPlaybackPosition(mediaId))
+                                    }
+                                    player.seekTo(0)
+                                    player.play()
+                                },
+                            ) {
+                                Text(text = stringResource(R.string.start_over))
+                            }
+                            TextButton(
+                                onClick = {
+                                    resumePromptPositionMs = null
+                                    player.seekTo(resumePos)
+                                    player.play()
+                                },
+                            ) {
+                                Text(text = stringResource(R.string.resume))
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
