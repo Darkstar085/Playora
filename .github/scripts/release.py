@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 
 import hashlib
+import html
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 
@@ -69,7 +71,7 @@ def verify():
 
 def previous_tag(tag):
     repo = os.environ["GITHUB_REPOSITORY"]
-    return output(
+    tags = output(
         [
             "gh",
             "release",
@@ -79,11 +81,12 @@ def previous_tag(tag):
             "--limit",
             "100",
             "--json",
-            "tagName",
+            "tagName,isPrerelease",
             "--jq",
-            ".[].tagName",
+            '.[] | select(.isPrerelease == false) | .tagName',
         ]
     ).splitlines()
+    return [t for t in tags if t != tag and re.match(r"^v\d+\.\d+\.\d+", t)]
 
 
 def notes():
@@ -202,6 +205,90 @@ def release():
     print(f"GitHub release {tag} created with update manifest.")
 
 
+def notify():
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        print("Skipping Telegram notification (TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set).")
+        return
+
+    version, tag, _ = version_info()
+    repo = os.environ["GITHUB_REPOSITORY"]
+    tags = [item for item in previous_tag(tag) if item != tag]
+    prev_version = tags[0].lstrip("v") if tags else ""
+    version_line = (
+        f"<code>{html.escape(prev_version)}</code> ➜ <code>{html.escape(version)}</code>"
+        if prev_version
+        else f"<code>{html.escape(version)}</code>"
+    )
+
+    notes_path = Path("RELEASE_NOTES.md")
+    bullets = []
+    skip_prefixes = ("prepare playora", "update apk download badge", "commit generated download json")
+    if notes_path.is_file():
+        for line in notes_path.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if stripped.startswith("- "):
+                item = stripped[2:].strip()
+                if item.lower().startswith(skip_prefixes):
+                    continue
+                bullets.append(f"• {html.escape(item)}")
+
+    max_bullets = 8
+    if len(bullets) > max_bullets:
+        extra = len(bullets) - max_bullets
+        bullets = bullets[:max_bullets] + [f"• <i>…and {extra} more improvements</i>"]
+
+    whats_new = "\n".join(bullets) if bullets else "• Bug fixes and performance improvements"
+
+    target = apk_path()
+    size_line = (
+        f"\n📦 <b>APK Size:</b> <code>{target.stat().st_size / (1024 * 1024):.1f} MB</code>"
+        if target.is_file()
+        else ""
+    )
+
+    message = (
+        "🎬 <b>Playora Update Available!</b>\n\n"
+        "<i>A new version of Playora is ready to download.</i>\n\n"
+        f"🚀 <b>Version:</b> {version_line}"
+        f"{size_line}\n\n"
+        "📝 <b>What's New</b>\n"
+        f"{whats_new}"
+    )
+
+    payload = json.dumps(
+        {
+            "chat_id": chat_id,
+            "text": message,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+            "reply_markup": {
+                "inline_keyboard": [
+                    [
+                        {
+                            "text": f"⬇️ Download v{version}",
+                            "url": f"https://github.com/{repo}/releases/tag/{tag}",
+                        }
+                    ]
+                ]
+            },
+        }
+    ).encode("utf-8")
+
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        body = json.loads(resp.read().decode("utf-8"))
+        if not body.get("ok"):
+            raise SystemExit(f"Telegram API error: {body}")
+    print("Telegram update notification sent.")
+
+
 def main():
     stage = sys.argv[1] if len(sys.argv) > 1 else ""
     if stage == "build":
@@ -214,9 +301,11 @@ def main():
         manifest()
     elif stage == "release":
         release()
+    elif stage == "notify":
+        notify()
     else:
         raise SystemExit(
-            "Usage: release.py {build|verify|notes|manifest|release}"
+            "Usage: release.py {build|verify|notes|manifest|release|notify}"
         )
 
 
