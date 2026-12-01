@@ -136,8 +136,12 @@ class SeekGestureState(
             minimumValue = 0L,
             maximumValue = duration,
         )
+        val changed = position != pendingSeekPosition
         pendingSeekPosition = position
         seekAmount = position - seekStartPosition!!
+        if (changed && player.isCurrentMediaItemSeekable) {
+            player.seekTo(position)
+        }
     }
 
     fun onSeekEnd() {

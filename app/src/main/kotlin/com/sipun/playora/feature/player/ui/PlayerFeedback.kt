@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BrightnessMedium
@@ -79,35 +81,46 @@ internal fun SeekFeedbackPill(
 ) {
     Box(
         modifier = modifier.appGlassSurface(
-            shape = CircleShape,
+            shape = RoundedCornerShape(20.dp),
             clear = true,
-            dimmed = 0.35f,
+            dimmed = 0.45f,
             forceDark = true,
-            fallbackBackground = Color.Black.copy(alpha = 0.65f),
+            fallbackBackground = Color.Black.copy(alpha = 0.72f),
         ),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Column(
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.FastForward,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier
-                    .size(20.dp)
-                    .rotate(degrees = if (seekAmountMs < 0L) 180f else 0f),
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FastForward,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier
+                        .size(26.dp)
+                        .rotate(degrees = if (seekAmountMs < 0L) 180f else 0f),
+                )
+                Text(
+                    text = seekToPositionFormatted,
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum",
+                    ),
+                    color = Color.White,
+                )
+            }
             Text(
                 text = seekAmountFormatted,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = Color.White,
-            )
-            Text(
-                text = seekToPositionFormatted,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = Color.White.copy(alpha = 0.8f),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = Color.White.copy(alpha = 0.85f),
             )
         }
     }

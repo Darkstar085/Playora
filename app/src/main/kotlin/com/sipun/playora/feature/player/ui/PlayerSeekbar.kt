@@ -148,7 +148,10 @@ private fun SimpleSlider(
     }
     Slider(
         state = sliderState,
-        onValueChange = onValueChange,
+        onValueChange = { newValue ->
+            sliderState.value = newValue.coerceIn(valueRange)
+            onValueChange(newValue)
+        },
         onValueChangeFinished = onValueChangeFinished,
         interactionSource = interactionSource,
         modifier = modifier.height(if (useGlass) 30.dp else 24.dp),
