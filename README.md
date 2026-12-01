@@ -27,7 +27,6 @@
   <img src=".github/assets/quick-settings.png" width="30%" alt="Media quick settings" />
 </p>
 <p align="center">
-  <img src=".github/assets/player-controls.png" width="30%" alt="Video player controls" />
   <img src=".github/assets/video-player-controls.png" width="30%" alt="Video player controls" />
   <img src=".github/assets/video-player.png" width="30%" alt="Video player subtitles" />
 </p>

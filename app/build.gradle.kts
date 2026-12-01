@@ -27,8 +27,8 @@ android {
         minSdk = 31
         targetSdk = 37
         applicationId = "com.sipun.playora"
-        versionCode = 5
-        versionName = "1.2.1"
+        versionCode = 6
+        versionName = "1.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
