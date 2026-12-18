@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -397,14 +399,13 @@ private fun UpdateAvailableContent(
                     )
                     .padding(14.dp),
             ) {
-                Column(
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 60.dp, max = 180.dp)
-                        .verticalScroll(rememberScrollState()),
+                        .heightIn(min = 60.dp, max = 180.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    changelogItems.forEach { item ->
+                    items(changelogItems) { item ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),

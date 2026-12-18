@@ -485,8 +485,8 @@ private fun SubtitleLivePreviewCard(font: Font) {
                 brush = Brush.verticalGradient(
                     listOf(
                         Color(0xFF0F172A),
-                        Color(0xFF1E1B4B),
-                        Color(0xFF312E81),
+                        Color(0xFF1E293B),
+                        Color(0xFF334155),
                     ),
                 ),
             )
@@ -501,7 +501,7 @@ private fun SubtitleLivePreviewCard(font: Font) {
                 lineTo(0f, h)
                 close()
             }
-            drawPath(distantMountain, Color(0xFF1E1B4B).copy(alpha = 0.9f))
+            drawPath(distantMountain, Color(0xFF1E293B).copy(alpha = 0.9f))
 
             val frontRidge = Path().apply {
                 moveTo(0f, h * 0.85f)
@@ -557,20 +557,12 @@ private fun SettingsBottomSheetHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(46.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(26.dp),
+        )
 
         Column(
             modifier = Modifier.weight(1f),

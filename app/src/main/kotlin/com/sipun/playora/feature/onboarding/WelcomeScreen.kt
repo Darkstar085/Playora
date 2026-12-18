@@ -289,12 +289,8 @@ private fun TopHeaderRow(
                 )
 
                 Text(
-                    text = stringResource(R.string.onboarding_video_player).uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        letterSpacing = 2.5.sp,
-                    ),
+                    text = stringResource(R.string.onboarding_video_player),
+                    style = MaterialTheme.typography.labelMedium,
                     color = primaryColor,
                 )
             }
@@ -424,20 +420,12 @@ private fun FeatureCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(13.dp))
-                .background(primaryColor.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = primaryColor,
-                modifier = Modifier.size(22.dp),
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = primaryColor,
+            modifier = Modifier.size(26.dp),
+        )
 
         Spacer(Modifier.height(2.dp))
 
@@ -1009,8 +997,8 @@ private fun LandscapeThumbnail(
             brush = Brush.verticalGradient(
                 colors = listOf(
                     Color(0xFF0F172A),
-                    Color(0xFF1E1B4B),
-                    Color(0xFF312E81),
+                    Color(0xFF1E293B),
+                    Color(0xFF334155),
                     accentColor.copy(alpha = 0.35f),
                 ),
             ),
@@ -1043,7 +1031,7 @@ private fun LandscapeThumbnail(
         }
         drawPath(
             path = distantRidge,
-            color = Color(0xFF1E1B4B).copy(alpha = 0.9f),
+            color = Color(0xFF1E293B).copy(alpha = 0.9f),
         )
 
         val frontMountain = Path().apply {

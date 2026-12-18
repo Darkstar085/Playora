@@ -13,9 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -168,7 +168,7 @@ private fun AppearancePreferencesScreenContent(
                             }
 
                             AppearanceRow(
-                                icon = Icons.Default.AutoAwesome,
+                                icon = Icons.Rounded.BlurOn,
                                 title = stringResource(R.string.liquid_glass),
                                 subtitle = stringResource(R.string.liquid_glass_desc),
                                 trailing = {

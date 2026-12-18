@@ -26,6 +26,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -288,7 +292,7 @@ fun BoxScope.DecoderSelectorView(
                             }
                         }
 
-                        Column(
+                        LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .then(
@@ -296,11 +300,10 @@ fun BoxScope.DecoderSelectorView(
                                         1f,
                                         fill = false,
                                     ),
-                                )
-                                .verticalScroll(state = rememberScrollState()),
+                                ),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            modes.forEach { mode ->
+                            items(modes) { mode ->
                                 DecoderModeRow(
                                     label = stringResource(mode.labelRes),
                                     description = stringResource(mode.descriptionRes),
@@ -335,24 +338,14 @@ private fun DecoderModeRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .border(
-                        width = 2.dp,
-                        color = if (isSelected) Color(0xFF2196F3) else Color(0xFF78909C),
-                        shape = CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .background(Color(0xFF2196F3), CircleShape),
-                    )
-                }
-            }
+            RadioButton(
+                selected = isSelected,
+                onClick = null,
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = MaterialTheme.colorScheme.primary,
+                    unselectedColor = Color(0xFF78909C),
+                ),
+            )
 
             Column(
                 modifier = Modifier.weight(1f),

@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -197,7 +199,7 @@ fun BoxScope.AudioTrackSelectorView(
                             }
                         }
 
-                        Column(
+                        LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .then(
@@ -206,11 +208,10 @@ fun BoxScope.AudioTrackSelectorView(
                                     } else {
                                         Modifier.weight(1f, fill = false)
                                     }
-                                )
-                                .verticalScroll(state = rememberScrollState()),
+                                ),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            audioTracksState.tracks.forEachIndexed { index, track ->
+                            itemsIndexed(audioTracksState.tracks) { index, track ->
                                 val trackName = track.mediaTrackGroup.externalAudioIndex
                                     ?.let { audioNames.getOrNull(index = it) }
                                     ?: track.mediaTrackGroup.getName(
@@ -228,15 +229,17 @@ fun BoxScope.AudioTrackSelectorView(
                                 )
                             }
 
-                            AudioTrackRow(
-                                name = stringResource(R.string.disable),
-                                isSelected = audioTracksState.tracks.none { it.isSelected },
-                                isDisable = true,
-                                onClick = {
-                                    audioTracksState.switchTrack(index = -1)
-                                    onDismiss()
-                                },
-                            )
+                            item {
+                                AudioTrackRow(
+                                    name = stringResource(R.string.disable),
+                                    isSelected = audioTracksState.tracks.none { it.isSelected },
+                                    isDisable = true,
+                                    onClick = {
+                                        audioTracksState.switchTrack(index = -1)
+                                        onDismiss()
+                                    },
+                                )
+                            }
                         }
 
                         Surface(

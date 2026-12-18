@@ -26,6 +26,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -193,7 +197,7 @@ fun BoxScope.SubtitleSelectorView(
                             }
                         }
 
-                        Column(
+                        LazyColumn(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .then(
@@ -202,11 +206,10 @@ fun BoxScope.SubtitleSelectorView(
                                     } else {
                                         Modifier.weight(1f, fill = false)
                                     }
-                                )
-                                .verticalScroll(state = rememberScrollState()),
+                                ),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            subtitleTracksState.tracks.forEachIndexed { index, track ->
+                            itemsIndexed(subtitleTracksState.tracks) { index, track ->
                                 SubtitleTrackRow(
                                     name = track.mediaTrackGroup.getName(
                                         C.TRACK_TYPE_TEXT,
@@ -220,14 +223,16 @@ fun BoxScope.SubtitleSelectorView(
                                 )
                             }
 
-                            SubtitleTrackRow(
-                                name = stringResource(R.string.disable),
-                                isSelected = subtitleTracksState.tracks.none { it.isSelected },
-                                onClick = {
-                                    subtitleTracksState.switchTrack(index = -1)
-                                    onDismiss()
-                                },
-                            )
+                            item {
+                                SubtitleTrackRow(
+                                    name = stringResource(R.string.disable),
+                                    isSelected = subtitleTracksState.tracks.none { it.isSelected },
+                                    onClick = {
+                                        subtitleTracksState.switchTrack(index = -1)
+                                        onDismiss()
+                                    },
+                                )
+                            }
                         }
 
                         HorizontalDivider(
@@ -338,24 +343,14 @@ private fun SubtitleTrackRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .border(
-                        width = 2.dp,
-                        color = if (isSelected) Color(0xFF2196F3) else Color(0xFF78909C),
-                        shape = CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (isSelected) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .background(Color(0xFF2196F3), CircleShape),
-                    )
-                }
-            }
+            RadioButton(
+                selected = isSelected,
+                onClick = null,
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = MaterialTheme.colorScheme.primary,
+                    unselectedColor = Color(0xFF78909C),
+                ),
+            )
 
             Text(
                 text = name,

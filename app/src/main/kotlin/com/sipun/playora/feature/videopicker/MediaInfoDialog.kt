@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,8 +23,6 @@ import com.sipun.playora.core.ui.components.AppDialog
 
 @Composable
 fun MediaInfoDialog(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
-    val scrollState = rememberScrollState()
-
     AppDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -36,61 +34,62 @@ fun MediaInfoDialog(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
         },
         content = {
             HorizontalDivider()
-            Column(
+            LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(5.dp),
-                modifier = Modifier.verticalScroll(state = scrollState),
             ) {
-                MediaInfoTitle(text = stringResource(R.string.file))
-                MediaInfoText(
-                    title = stringResource(id = R.string.file),
-                    subText = mediaInfo.video.nameWithExtension,
-                )
-                MediaInfoText(
-                    title = stringResource(id = R.string.location),
-                    subText = mediaInfo.video.parentPath,
-                )
-                MediaInfoText(
-                    title = stringResource(id = R.string.size),
-                    subText = mediaInfo.video.formattedFileSize,
-                )
-                MediaInfoText(
-                    title = stringResource(id = R.string.duration),
-                    subText = mediaInfo.video.formattedDuration,
-                )
-                mediaInfo.video.format?.let {
+                item {
+                    MediaInfoTitle(text = stringResource(R.string.file))
                     MediaInfoText(
-                        title = stringResource(id = R.string.format),
-                        subText = it,
+                        title = stringResource(id = R.string.file),
+                        subText = mediaInfo.video.nameWithExtension,
                     )
-                }
-                mediaInfo.videoStream?.let { videoStream ->
-                    MediaInfoTitle(text = stringResource(id = R.string.video_track))
-                    videoStream.title?.let {
+                    MediaInfoText(
+                        title = stringResource(id = R.string.location),
+                        subText = mediaInfo.video.parentPath,
+                    )
+                    MediaInfoText(
+                        title = stringResource(id = R.string.size),
+                        subText = mediaInfo.video.formattedFileSize,
+                    )
+                    MediaInfoText(
+                        title = stringResource(id = R.string.duration),
+                        subText = mediaInfo.video.formattedDuration,
+                    )
+                    mediaInfo.video.format?.let {
                         MediaInfoText(
-                            title = stringResource(id = R.string.title),
+                            title = stringResource(id = R.string.format),
                             subText = it,
                         )
                     }
-                    MediaInfoText(
-                        title = stringResource(id = R.string.codec),
-                        subText = videoStream.codecName,
-                    )
-                    MediaInfoText(
-                        title = stringResource(id = R.string.resolution),
-                        subText = "${videoStream.frameWidth} x ${videoStream.frameHeight}",
-                    )
-                    MediaInfoText(
-                        title = stringResource(id = R.string.frame_rate),
-                        subText = videoStream.frameRate.toInt().toString(),
-                    )
-                    Utils.formatBitrate(videoStream.bitRate)?.let {
+                    mediaInfo.videoStream?.let { videoStream ->
+                        MediaInfoTitle(text = stringResource(id = R.string.video_track))
+                        videoStream.title?.let {
+                            MediaInfoText(
+                                title = stringResource(id = R.string.title),
+                                subText = it,
+                            )
+                        }
                         MediaInfoText(
-                            title = stringResource(id = R.string.bitrate),
-                            subText = it,
+                            title = stringResource(id = R.string.codec),
+                            subText = videoStream.codecName,
                         )
+                        MediaInfoText(
+                            title = stringResource(id = R.string.resolution),
+                            subText = "${videoStream.frameWidth} x ${videoStream.frameHeight}",
+                        )
+                        MediaInfoText(
+                            title = stringResource(id = R.string.frame_rate),
+                            subText = videoStream.frameRate.toInt().toString(),
+                        )
+                        Utils.formatBitrate(videoStream.bitRate)?.let {
+                            MediaInfoText(
+                                title = stringResource(id = R.string.bitrate),
+                                subText = it,
+                            )
+                        }
                     }
                 }
-                mediaInfo.audioStreams.forEachIndexed { index, audioStream ->
+                itemsIndexed(mediaInfo.audioStreams) { index, audioStream ->
                     MediaInfoTitle(
                         text = "${stringResource(id = R.string.audio_track)} #${index + 1}",
                     )
@@ -129,7 +128,7 @@ fun MediaInfoDialog(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
                         )
                     }
                 }
-                mediaInfo.subtitleStreams.forEachIndexed { index, subtitleStream ->
+                itemsIndexed(mediaInfo.subtitleStreams) { index, subtitleStream ->
                     MediaInfoTitle(
                         text = "${stringResource(id = R.string.subtitle_track)} #${index + 1}",
                     )

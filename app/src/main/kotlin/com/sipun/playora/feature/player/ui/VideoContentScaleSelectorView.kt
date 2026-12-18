@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -129,65 +131,51 @@ fun BoxScope.VideoContentScaleSelectorView(
                         },
                     ),
                 ) {
-                    Column(
+                    LazyColumn(
                         modifier = Modifier
                             .then(if (isPortrait) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
                             .padding(20.dp)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                            .selectableGroup(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .background(
-                                        color = Color(0xFF1E2833),
-                                        shape = RoundedCornerShape(12.dp),
-                                    ),
-                                contentAlignment = Alignment.Center,
+                        item {
+                            Row(
+                                modifier = Modifier.padding(bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.CropFree,
                                     contentDescription = null,
-                                    tint = Color(0xFF4CA5FF),
-                                    modifier = Modifier.size(24.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(26.dp),
                                 )
-                            }
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.video_zoom),
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = stringResource(R.string.video_zoom_description),
-                                    color = Color(0xFF8E9BA8),
-                                    fontSize = 12.sp,
-                                )
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.video_zoom),
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 18.sp,
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = stringResource(R.string.video_zoom_description),
+                                        color = Color(0xFF8E9BA8),
+                                        fontSize = 12.sp,
+                                    )
+                                }
                             }
                         }
 
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .selectableGroup(),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            VideoContentScale.entries.forEach { contentScale ->
-                                VideoContentScaleCard(
-                                    contentScale = contentScale,
-                                    isSelected = contentScale == videoContentScale,
-                                    onClick = {
-                                        onVideoContentScaleChanged(contentScale)
-                                        onDismiss()
-                                    },
-                                )
-                            }
+                        items(VideoContentScale.entries) { contentScale ->
+                            VideoContentScaleCard(
+                                contentScale = contentScale,
+                                isSelected = contentScale == videoContentScale,
+                                onClick = {
+                                    onVideoContentScaleChanged(contentScale)
+                                    onDismiss()
+                                },
+                            )
                         }
                     }
                 }

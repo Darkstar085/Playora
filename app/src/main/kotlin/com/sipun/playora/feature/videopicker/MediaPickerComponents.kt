@@ -21,10 +21,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DoNotDisturbAlt
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.Button
@@ -243,7 +243,7 @@ fun MarkAsDialog(
                             MarkType.NEW -> Triple(
                                 stringResource(R.string.mark_as_new_label),
                                 stringResource(R.string.mark_as_new_desc),
-                                Icons.Rounded.AutoAwesome,
+                                Icons.Rounded.NewReleases,
                             )
 
                             MarkType.FINISHED -> Triple(
