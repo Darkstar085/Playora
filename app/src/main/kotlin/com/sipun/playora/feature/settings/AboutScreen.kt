@@ -52,12 +52,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.rememberLottieComposition
 import com.sipun.playora.BuildConfig
 import com.sipun.playora.R
 import com.sipun.playora.core.ui.components.AppBackButton
 import com.sipun.playora.core.ui.components.AppTopAppBar
 import com.sipun.playora.core.ui.designsystem.AppIcons
 import com.sipun.playora.core.ui.theme.AppGlassBackdropBox
+import com.sipun.playora.core.ui.theme.ConcentricGlassPill
 import com.sipun.playora.core.ui.theme.LocalAccentBrush
 import com.sipun.playora.core.ui.theme.LocalAccentColor
 import com.sipun.playora.core.ui.theme.LocalGlassBackdrop
@@ -246,91 +251,36 @@ internal fun AboutScreenContent(navigateUp: () -> Unit) {
                                 textAlign = TextAlign.Center,
                             )
                             Spacer(Modifier.height(14.dp))
-                            if (liquidGlassEnabled) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth(0.84f)
-                                        .height(44.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                listOf(
-                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.90f),
-                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
-                                                ),
-                                            ),
-                                            CircleShape,
-                                        )
-                                        .border(
-                                            width = 0.85.dp,
-                                            brush = Brush.linearGradient(
-                                                listOf(
-                                                    Color.White.copy(alpha = 0.55f),
-                                                    Color.White.copy(alpha = 0.14f),
-                                                ),
-                                            ),
-                                            shape = CircleShape,
-                                        )
-                                        .clickable(
-                                            enabled = !isChecking,
-                                            onClick = startUpdateCheck,
-                                        ),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center,
-                                ) {
-                                    if (isChecking) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(18.dp),
-                                            strokeWidth = 2.dp,
-                                            color = Color.White,
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = AppIcons.Update,
-                                            contentDescription = null,
-                                            tint = Color.White,
-                                        )
-                                    }
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(
-                                        text = stringResource(
-                                            if (isChecking) R.string.update_checking else R.string.check_for_updates,
-                                        ),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Color.White,
+                            ConcentricGlassPill(
+                                onClick = startUpdateCheck,
+                                enabled = !isChecking,
+                                outerRadius = 24.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth(0.84f)
+                                    .height(48.dp),
+                            ) {
+                                if (isChecking) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = AppIcons.Update,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
                                     )
                                 }
-                            } else {
-                                Button(
-                                    onClick = startUpdateCheck,
-                                    enabled = !isChecking,
-                                    modifier = Modifier.fillMaxWidth(0.84f),
-                                    shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = Color.White,
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (isChecking) R.string.update_checking else R.string.check_for_updates,
                                     ),
-                                ) {
-                                    if (isChecking) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(18.dp),
-                                            strokeWidth = 2.dp,
-                                            color = Color.White,
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = AppIcons.Update,
-                                            contentDescription = null,
-                                        )
-                                    }
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(
-                                        stringResource(
-                                            if (isChecking) R.string.update_checking else R.string.check_for_updates,
-                                        ),
-                                    )
-                                }
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
                             }
                             Spacer(Modifier.height(8.dp))
                             Row(
@@ -353,7 +303,7 @@ internal fun AboutScreenContent(navigateUp: () -> Unit) {
                         }
 
                         Text(
-                            text = stringResource(R.string.get_involved).uppercase(),
+                            text = stringResource(R.string.get_involved),
                             style = MaterialTheme.typography.labelLarge,
                             color = accent,
                             fontWeight = FontWeight.Bold,
@@ -427,6 +377,34 @@ internal fun AboutScreenContent(navigateUp: () -> Unit) {
                                 text = stringResource(R.string.about_copyright),
                                 style = MaterialTheme.typography.bodyMedium,
                                 textAlign = TextAlign.End,
+                            )
+                        }
+                        val heartComposition by rememberLottieComposition(
+                            LottieCompositionSpec.RawRes(R.raw.love),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 32.dp, bottom = 24.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.about_made_with),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            LottieAnimation(
+                                composition = heartComposition,
+                                iterations = LottieConstants.IterateForever,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.about_by_author),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         }

@@ -17,9 +17,12 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -865,5 +868,67 @@ fun AppGlassSlider(
             enabled = enabled,
             colors = SliderDefaults.colors(),
         )
+    }
+}
+
+@Composable
+fun ConcentricGlassPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    outerRadius: Dp = 28.dp,
+    inset: Dp = 4.dp,
+    innerTint: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
+    contentColor: Color = MaterialTheme.colorScheme.primary,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val outerShape = RoundedCornerShape(outerRadius)
+    val innerRadius = (outerRadius - inset - 0.85.dp).coerceAtLeast(outerRadius / 2f)
+    val innerShape = RoundedCornerShape(innerRadius)
+    val glassActive = isAppGlassActive()
+    val interactionSource = remember { MutableInteractionSource() }
+
+    Box(
+        modifier = modifier
+            .clip(outerShape)
+            .appGlassSurface(
+                shape = outerShape,
+                interactive = enabled,
+                interactionSource = interactionSource,
+                fallbackBackground = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                fallbackBorder = BorderStroke(
+                    0.85.dp,
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                ),
+            )
+            .then(
+                if (glassActive) {
+                    Modifier.border(rememberGlassBarBorderStroke(), outerShape)
+                } else {
+                    Modifier
+                },
+            )
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = if (glassActive) null else androidx.compose.material3.ripple(),
+                onClick = onClick,
+            )
+            .padding(inset),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(innerShape)
+                .background(innerTint, innerShape)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides contentColor) {
+                content()
+            }
+        }
     }
 }

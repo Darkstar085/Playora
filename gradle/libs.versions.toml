@@ -19,6 +19,7 @@ kotlin = "2.4.21"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerializationJson = "1.13.0"
 ksp = "2.3.14"
+lottie = "6.7.1"
 reorderable = "3.1.0"
 room = "2.8.5"
 nextlibExtended = "1.2.0"
@@ -64,6 +65,7 @@ nextlib-extended-mediainfo = { group = "io.github.darkstar085", name = "nextlib-
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-guava = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-guava", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
+lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottie" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 vitro = { module = "io.github.itshedimisawi:vitro", version.ref = "vitro" }
 

@@ -121,6 +121,7 @@ dependencies {
     implementation(libs.androidx.core.pip)
 
     implementation(libs.coil.compose)
+    implementation(libs.lottie.compose)
     implementation(libs.reorderable)
     implementation(libs.vitro)
 

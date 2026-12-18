@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sipun.playora.R
 import com.sipun.playora.core.ui.designsystem.AppIcons
+import com.sipun.playora.core.ui.theme.ConcentricGlassPill
 import kotlinx.coroutines.launch
 
 @Composable
@@ -130,7 +131,7 @@ fun WelcomeScreen(
                         else -> stringResource(R.string.onboarding_start_watching)
                     }
 
-                    Button(
+                    ConcentricGlassPill(
                         onClick = {
                             if (pagerState.currentPage < 2) {
                                 scope.launch {
@@ -140,53 +141,31 @@ fun WelcomeScreen(
                                 onFinish()
                             }
                         },
+                        outerRadius = if (isShortHeight) 22.dp else 28.dp,
+                        innerTint = primaryColor.copy(alpha = 0.22f),
+                        contentColor = primaryColor,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(if (isShortHeight) 44.dp else 54.dp)
-                            .shadow(
-                                elevation = 12.dp,
-                                shape = CircleShape,
-                                spotColor = primaryColor.copy(alpha = 0.35f),
-                            ),
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Transparent,
-                            contentColor = onPrimaryColor,
-                        ),
-                        contentPadding = PaddingValues(),
+                            .height(if (isShortHeight) 44.dp else 56.dp),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            primaryColor,
-                                            primaryColor.copy(alpha = 0.85f),
-                                        ),
-                                    ),
-                                ),
-                            contentAlignment = Alignment.Center,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text(
-                                    text = buttonText,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp,
-                                    ),
-                                    color = onPrimaryColor,
-                                )
-                                Icon(
-                                    imageVector = AppIcons.ArrowForward,
-                                    contentDescription = null,
-                                    tint = onPrimaryColor,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
+                            Text(
+                                text = buttonText,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 16.sp,
+                                ),
+                                color = primaryColor,
+                            )
+                            Icon(
+                                imageVector = AppIcons.ArrowForward,
+                                contentDescription = null,
+                                tint = primaryColor,
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 }
