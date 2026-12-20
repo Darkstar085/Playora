@@ -31,8 +31,6 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.SmartDisplay
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,8 +45,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +64,8 @@ import com.sipun.playora.core.model.Folder
 import com.sipun.playora.core.model.MediaLayoutMode
 import com.sipun.playora.core.ui.components.AppSegmentedListItem
 import com.sipun.playora.core.ui.components.DestructiveRed
+import com.sipun.playora.core.ui.components.GroupedOverflowMenu
+import com.sipun.playora.core.ui.components.OverflowMenuAction
 import com.sipun.playora.core.ui.designsystem.AppIcons
 import java.util.Locale
 
@@ -526,8 +529,13 @@ private fun FolderOverflowMenu(
     onDeleteClick: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var anchorBounds by remember { mutableStateOf(Rect.Zero) }
 
-    Box {
+    Box(
+        modifier = Modifier.onGloballyPositioned { coords ->
+            anchorBounds = coords.boundsInRoot()
+        },
+    ) {
         IconButton(
             onClick = { expanded = true },
             modifier = if (compact) Modifier.size(28.dp) else Modifier.size(36.dp),
@@ -539,44 +547,33 @@ private fun FolderOverflowMenu(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
+        val actions = buildList {
             onHideClick?.let { onClick ->
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(R.string.hide)) },
-                    leadingIcon = {
-                        Icon(imageVector = AppIcons.HideSource, contentDescription = null)
-                    },
-                    onClick = {
-                        expanded = false
-                        onClick()
-                    },
+                add(
+                    OverflowMenuAction(
+                        label = stringResource(R.string.hide),
+                        icon = AppIcons.HideSource,
+                        onClick = onClick,
+                    ),
                 )
             }
             onDeleteClick?.let { onClick ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(R.string.delete),
-                            color = DestructiveRed,
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = AppIcons.Delete,
-                            contentDescription = null,
-                            tint = DestructiveRed,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onClick()
-                    },
+                add(
+                    OverflowMenuAction(
+                        label = stringResource(R.string.delete),
+                        icon = AppIcons.Delete,
+                        isDestructive = true,
+                        onClick = onClick,
+                    ),
                 )
             }
         }
+        GroupedOverflowMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            actions = actions,
+            anchorBoundsInRoot = anchorBounds,
+        )
     }
 }
 

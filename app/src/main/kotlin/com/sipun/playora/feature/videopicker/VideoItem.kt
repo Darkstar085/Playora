@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,8 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -57,7 +58,8 @@ import com.sipun.playora.core.model.MediaLayoutMode
 import com.sipun.playora.core.model.Video
 import com.sipun.playora.core.model.isNew
 import com.sipun.playora.core.ui.components.AppSegmentedListItem
-import com.sipun.playora.core.ui.components.DestructiveRed
+import com.sipun.playora.core.ui.components.GroupedOverflowMenu
+import com.sipun.playora.core.ui.components.OverflowMenuAction
 import com.sipun.playora.core.ui.designsystem.AppIcons
 
 @Composable
@@ -359,8 +361,13 @@ private fun VideoOverflowMenu(
     onDeleteClick: (() -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var anchorBounds by remember { mutableStateOf(Rect.Zero) }
 
-    Box {
+    Box(
+        modifier = Modifier.onGloballyPositioned { coords ->
+            anchorBounds = coords.boundsInRoot()
+        },
+    ) {
         IconButton(
             onClick = { expanded = true },
             modifier = if (compact) Modifier.size(28.dp) else Modifier.size(36.dp),
@@ -372,68 +379,51 @@ private fun VideoOverflowMenu(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
+        val actions = buildList {
             onRenameClick?.let { onClick ->
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(R.string.rename)) },
-                    leadingIcon = {
-                        Icon(imageVector = AppIcons.Edit, contentDescription = null)
-                    },
-                    onClick = {
-                        expanded = false
-                        onClick()
-                    },
+                add(
+                    OverflowMenuAction(
+                        label = stringResource(R.string.rename),
+                        icon = AppIcons.Edit,
+                        onClick = onClick,
+                    ),
                 )
             }
             onInfoClick?.let { onClick ->
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(R.string.info)) },
-                    leadingIcon = {
-                        Icon(imageVector = AppIcons.Info, contentDescription = null)
-                    },
-                    onClick = {
-                        expanded = false
-                        onClick()
-                    },
+                add(
+                    OverflowMenuAction(
+                        label = stringResource(R.string.info),
+                        icon = AppIcons.Info,
+                        onClick = onClick,
+                    ),
                 )
             }
             onHideClick?.let { onClick ->
-                DropdownMenuItem(
-                    text = { Text(text = stringResource(R.string.hide)) },
-                    leadingIcon = {
-                        Icon(imageVector = AppIcons.HideSource, contentDescription = null)
-                    },
-                    onClick = {
-                        expanded = false
-                        onClick()
-                    },
+                add(
+                    OverflowMenuAction(
+                        label = stringResource(R.string.hide),
+                        icon = AppIcons.HideSource,
+                        onClick = onClick,
+                    ),
                 )
             }
             onDeleteClick?.let { onClick ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = stringResource(R.string.delete),
-                            color = DestructiveRed,
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = AppIcons.Delete,
-                            contentDescription = null,
-                            tint = DestructiveRed,
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onClick()
-                    },
+                add(
+                    OverflowMenuAction(
+                        label = stringResource(R.string.delete),
+                        icon = AppIcons.Delete,
+                        isDestructive = true,
+                        onClick = onClick,
+                    ),
                 )
             }
         }
+        GroupedOverflowMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            actions = actions,
+            anchorBoundsInRoot = anchorBounds,
+        )
     }
 }
 

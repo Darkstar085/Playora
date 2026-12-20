@@ -110,6 +110,7 @@ import com.sipun.playora.core.ui.components.DestructiveRed
 import com.sipun.playora.core.ui.composables.PermissionMissingView
 import com.sipun.playora.core.ui.designsystem.AppIcons
 import com.sipun.playora.core.ui.extensions.copy
+import com.sipun.playora.core.ui.components.OverflowMenuHost
 import com.sipun.playora.core.ui.theme.AppGlassBackdropBox
 import com.sipun.playora.core.ui.theme.AppGlassModalOverlay
 import com.sipun.playora.core.ui.theme.LocalGlassBackdrop
@@ -244,6 +245,7 @@ internal fun MediaPickerScreenContent(
     CompositionLocalProvider(
         LocalGlassBackdrop provides if (liquidGlassEnabled) backdrop else null,
     ) {
+        OverflowMenuHost(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             topBar = {
@@ -875,6 +877,7 @@ internal fun MediaPickerScreenContent(
                     mediaContent()
                 }
             }
+        }
         }
 
     BackHandler(enabled = selectionManager.isInSelectionMode) {
