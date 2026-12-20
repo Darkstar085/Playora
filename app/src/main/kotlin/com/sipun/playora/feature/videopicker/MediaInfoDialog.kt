@@ -39,25 +39,22 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import com.sipun.playora.R
 import com.sipun.playora.core.common.Utils
+import com.sipun.playora.core.model.Folder
 import com.sipun.playora.core.model.MediaInfo
 import com.sipun.playora.core.ui.components.AppDialog
 import com.sipun.playora.core.ui.designsystem.AppIcons
 import com.sipun.playora.core.ui.theme.isAppGlassActive
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun MediaInfoDialog(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
     val glassActive = isAppGlassActive()
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
     val fullPath = "${mediaInfo.video.parentPath.trimEnd('/')}/${mediaInfo.video.nameWithExtension}"
     val resolutionBadge = mediaInfo.videoStream?.let { stream ->
-        val shortEdge = minOf(stream.frameWidth, stream.frameHeight)
-        if (shortEdge > 0) "${shortEdge}p" else null
+        minOf(stream.frameWidth, stream.frameHeight).takeIf { it > 0 }?.let { "${it}p" }
     }
-    val fpsBadge = mediaInfo.videoStream?.let { stream ->
-        val fps = stream.frameRate.toInt()
-        if (fps > 0) "$fps fps" else null
-    }
+    val fpsBadge = mediaInfo.videoStream?.frameRate?.toInt()?.takeIf { it > 0 }?.let { "$it fps" }
     val codecBadge = mediaInfo.videoStream?.codecName?.substringBefore(" /")?.trim()?.takeIf { it.isNotEmpty() }
 
     AppDialog(
@@ -92,34 +89,7 @@ fun MediaInfoDialog(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
                         icon = AppIcons.Folder,
                         title = stringResource(R.string.file),
                         glassActive = glassActive,
-                        trailing = {
-                            Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable {
-                                        scope.launch {
-                                            clipboard.setClipEntry(
-                                                ClipEntry(ClipData.newPlainText("path", fullPath)),
-                                            )
-                                        }
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.ContentCopy,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                                Text(
-                                    text = "Copy path",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        },
+                        trailing = { CopyPathButton(fullPath) },
                     ) {
                         MediaInfoRow(
                             label = stringResource(R.string.location),
@@ -244,23 +214,106 @@ fun MediaInfoDialog(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = {
-            Text(
-                text = stringResource(R.string.okay),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), CircleShape)
-                    .border(
-                        width = 0.75.dp,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
-                        shape = CircleShape,
-                    )
-                    .clickable(onClick = onDismiss)
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            )
+        confirmButton = { OkayPillButton(onDismiss) },
+    )
+}
+
+@Composable
+fun FolderInfoDialog(folder: Folder, onDismiss: () -> Unit) {
+    val sizeText = Utils.formatFileSize(folder.totalSize)
+    val durationText = folder.totalDuration.takeIf { it > 0L }?.let(Utils::formatDurationMillis)
+    val videosText = if (folder.videosCount == 1) "1 video" else "${folder.videosCount} videos"
+
+    AppDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = folder.name,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SpecPill(videosText)
+                    if (folder.foldersCount > 0) {
+                        SpecPill(if (folder.foldersCount == 1) "1 folder" else "${folder.foldersCount} folders")
+                    }
+                    SpecPill(sizeText)
+                    durationText?.let { SpecPill(it) }
+                }
+            }
         },
+        content = {
+            MediaInfoCard(
+                icon = AppIcons.Folder,
+                title = stringResource(R.string.info),
+                glassActive = isAppGlassActive(),
+                trailing = { CopyPathButton(folder.path) },
+            ) {
+                MediaInfoRow(stringResource(R.string.location), folder.path)
+                MediaInfoRow(stringResource(R.string.size), sizeText)
+                durationText?.let { MediaInfoRow(stringResource(R.string.duration), it) }
+                MediaInfoRow("Videos", folder.videosCount.toString())
+                if (folder.foldersCount > 0) MediaInfoRow("Subfolders", folder.foldersCount.toString())
+                if (folder.dateModified > 0L) {
+                    MediaInfoRow(
+                        "Modified",
+                        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                            .format(Date(folder.dateModified * 1000L)),
+                    )
+                }
+            }
+        },
+        confirmButton = { OkayPillButton(onDismiss) },
+    )
+}
+
+@Composable
+private fun CopyPathButton(path: String) {
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("path", path)))
+                }
+            }
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.ContentCopy,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(14.dp),
+        )
+        Text(
+            text = "Copy path",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+@Composable
+private fun OkayPillButton(onClick: () -> Unit) {
+    Text(
+        text = stringResource(R.string.okay),
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), CircleShape)
+            .border(0.75.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f), CircleShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
     )
 }
 

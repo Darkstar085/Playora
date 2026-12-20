@@ -99,6 +99,7 @@ import com.sipun.playora.core.common.storagePermission
 import com.sipun.playora.core.media.services.MediaOperationsService
 import com.sipun.playora.core.media.services.TransferMode
 import com.sipun.playora.core.media.services.TransferProgress
+import com.sipun.playora.core.model.Folder
 import com.sipun.playora.core.model.Video
 import com.sipun.playora.core.ui.base.DataState
 import com.sipun.playora.core.ui.components.AppBackButton
@@ -122,6 +123,7 @@ import com.sipun.playora.core.ui.theme.rememberGlassContentColor
 import com.sipun.playora.feature.videopicker.composables.CenterCircularProgressBar
 import com.sipun.playora.feature.videopicker.composables.MarkAsDialog
 import com.sipun.playora.feature.videopicker.composables.MediaErrorView
+import com.sipun.playora.feature.videopicker.composables.FolderInfoDialog
 import com.sipun.playora.feature.videopicker.composables.MediaInfoDialog
 import com.sipun.playora.feature.videopicker.composables.MediaView
 import com.sipun.playora.feature.videopicker.composables.NoVideosFound
@@ -179,6 +181,7 @@ internal fun MediaPickerScreenContent(
 
     var showQuickSettingsDialog by rememberSaveable { mutableStateOf(value = false) }
     var showRenameActionFor: Video? by rememberSaveable { mutableStateOf(value = null) }
+    var showFolderInfoFor: Folder? by remember { mutableStateOf(value = null) }
     var showDeleteVideosConfirmation by rememberSaveable { mutableStateOf(value = false) }
     var showHideVideosConfirmation by rememberSaveable { mutableStateOf(value = false) }
     var pendingDeleteItems by remember { mutableStateOf<Set<SelectionItem>?>(value = null) }
@@ -452,6 +455,28 @@ internal fun MediaPickerScreenContent(
                     },
                     actions = {
                         if (selectionManager.isInSelectionMode) {
+                            val canShowInfo = selectionManager.isSingleVideoSelected ||
+                                selectionManager.isSingleFolderSelected
+                            val onHeaderPlayClick = {
+                                if (selectionManager.selectionItems.isNotEmpty()) {
+                                    onAction(MediaPickerAction.PlaySelectedItems(selectionManager.selectionItems))
+                                    selectionManager.exitSelectionMode()
+                                }
+                            }
+                            val onHeaderInfoClick: () -> Unit = {
+                                val currentFolder = (state.mediaDataState as? DataState.Success)?.value
+                                when (val selected = selectionManager.selectionItems.firstOrNull()) {
+                                    is SelectionItem.Video -> currentFolder?.videos
+                                        ?.find { it.uriString == selected.id }
+                                        ?.let {
+                                            onAction(MediaPickerAction.ShowMediaInfo(video = it))
+                                            selectionManager.exitSelectionMode()
+                                        }
+                                    is SelectionItem.Folder -> showFolderInfoFor = currentFolder?.folders
+                                        ?.find { it.path == selected.id }
+                                    null -> {}
+                                }
+                            }
                             val toggleSelectAll = {
                                 if (selectedItemsSize != totalItemsSize) {
                                     val folder = (state.mediaDataState as? DataState.Success)?.value
@@ -467,59 +492,40 @@ internal fun MediaPickerScreenContent(
                                     selectionManager.clearSelection()
                                 }
                             }
-                            if (liquidGlassEnabled) {
-                                val selectGlassState = rememberGlassEffectState()
-                                val selectInteractionSource = remember { MutableInteractionSource() }
-                                val selectContentColor = rememberGlassContentColor(
-                                    state = selectGlassState,
-                                    fallback = MaterialTheme.colorScheme.onSecondaryContainer,
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (selectionManager.selectionItems.isNotEmpty()) {
+                                    SelectionHeaderIconButton(
+                                        imageVector = AppIcons.Play,
+                                        contentDescription = stringResource(R.string.play),
+                                        liquidGlassEnabled = liquidGlassEnabled,
+                                        onClick = onHeaderPlayClick,
+                                    )
+                                }
+                                if (canShowInfo) {
+                                    SelectionHeaderIconButton(
+                                        imageVector = AppIcons.Info,
+                                        contentDescription = stringResource(R.string.info),
+                                        liquidGlassEnabled = liquidGlassEnabled,
+                                        onClick = onHeaderInfoClick,
+                                    )
+                                }
+                                SelectionHeaderIconButton(
+                                    imageVector = if (selectedItemsSize != totalItemsSize) {
+                                        AppIcons.SelectAll
+                                    } else {
+                                        AppIcons.DeselectAll
+                                    },
+                                    contentDescription = if (selectedItemsSize != totalItemsSize) {
+                                        stringResource(R.string.select_all)
+                                    } else {
+                                        stringResource(R.string.deselect_all)
+                                    },
+                                    liquidGlassEnabled = liquidGlassEnabled,
+                                    onClick = toggleSelectAll,
                                 )
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .appGlassSurface(
-                                            shape = CircleShape,
-                                            interactive = true,
-                                            state = selectGlassState,
-                                            interactionSource = selectInteractionSource,
-                                        )
-                                        .border(rememberGlassBarBorderStroke(), CircleShape)
-                                        .clickable(
-                                            interactionSource = selectInteractionSource,
-                                            indication = null,
-                                            onClick = toggleSelectAll,
-                                        ),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = if (selectedItemsSize != totalItemsSize) {
-                                            AppIcons.SelectAll
-                                        } else {
-                                            AppIcons.DeselectAll
-                                        },
-                                        contentDescription = if (selectedItemsSize != totalItemsSize) {
-                                            stringResource(R.string.select_all)
-                                        } else {
-                                            stringResource(R.string.deselect_all)
-                                        },
-                                        tint = selectContentColor,
-                                    )
-                                }
-                            } else {
-                                FilledTonalIconButton(onClick = toggleSelectAll) {
-                                    Icon(
-                                        imageVector = if (selectedItemsSize != totalItemsSize) {
-                                            AppIcons.SelectAll
-                                        } else {
-                                            AppIcons.DeselectAll
-                                        },
-                                        contentDescription = if (selectedItemsSize != totalItemsSize) {
-                                            stringResource(R.string.select_all)
-                                        } else {
-                                            stringResource(R.string.deselect_all)
-                                        },
-                                    )
-                                }
                             }
                         } else if (liquidGlassEnabled) {
                             Row(
@@ -642,12 +648,7 @@ internal fun MediaPickerScreenContent(
                         selectionManager.isInSelectionMode &&
                                 selectionManager.selectionItems.isNotEmpty(),
                     showRenameAction = selectionManager.isSingleVideoSelected,
-                    showInfoAction = selectionManager.isSingleVideoSelected,
                     showHideAction = selectionManager.selectionItems.isNotEmpty(),
-                    onPlayAction = {
-                        onAction(MediaPickerAction.PlaySelectedItems(selectionManager.selectionItems))
-                        selectionManager.exitSelectionMode()
-                    },
                     onRenameAction = {
                         val selectedVideo =
                             selectionManager.selectionItems.firstOrNull()
@@ -656,16 +657,6 @@ internal fun MediaPickerScreenContent(
                             ?.find { it.uriString == selectedVideo.id }
                             ?: return@SelectionActionsSheet
                         showRenameActionFor = video
-                    },
-                    onInfoAction = {
-                        val selectedVideo =
-                            selectionManager.selectionItems.firstOrNull()
-                                ?: return@SelectionActionsSheet
-                        val video = (state.mediaDataState as? DataState.Success)?.value?.videos
-                            ?.find { it.uriString == selectedVideo.id }
-                            ?: return@SelectionActionsSheet
-                        onAction(MediaPickerAction.ShowMediaInfo(video = video))
-                        selectionManager.exitSelectionMode()
                     },
                     onShareAction = {
                         onAction(MediaPickerAction.ShareSelectedItems(selectionManager.selectionItems))
@@ -929,6 +920,13 @@ internal fun MediaPickerScreenContent(
         MediaInfoDialog(
             mediaInfo = mediaInfo,
             onDismiss = { onAction(MediaPickerAction.DismissMediaInfo) },
+        )
+    }
+
+    showFolderInfoFor?.let { folder ->
+        FolderInfoDialog(
+            folder = folder,
+            onDismiss = { showFolderInfoFor = null },
         )
     }
 
@@ -1385,18 +1383,62 @@ private fun SetupPinHeader(
 }
 
 @Composable
+private fun SelectionHeaderIconButton(
+    imageVector: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    liquidGlassEnabled: Boolean,
+    onClick: () -> Unit,
+) {
+    if (liquidGlassEnabled) {
+        val glassState = rememberGlassEffectState()
+        val interactionSource = remember { MutableInteractionSource() }
+        val contentColor = rememberGlassContentColor(
+            state = glassState,
+            fallback = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .appGlassSurface(
+                    shape = CircleShape,
+                    interactive = true,
+                    state = glassState,
+                    interactionSource = interactionSource,
+                )
+                .border(rememberGlassBarBorderStroke(), CircleShape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = imageVector,
+                contentDescription = contentDescription,
+                tint = contentColor,
+            )
+        }
+    } else {
+        FilledTonalIconButton(onClick = onClick) {
+            Icon(
+                imageVector = imageVector,
+                contentDescription = contentDescription,
+            )
+        }
+    }
+}
+
+@Composable
 private fun SelectionActionsSheet(
     modifier: Modifier = Modifier,
     show: Boolean,
     showRenameAction: Boolean,
-    showInfoAction: Boolean,
     showHideAction: Boolean,
-    onPlayAction: () -> Unit,
     onRenameAction: () -> Unit,
     onShareAction: () -> Unit,
     onCopyAction: () -> Unit,
     onMoveAction: () -> Unit,
-    onInfoAction: () -> Unit,
     onHideAction: () -> Unit,
     onMarkAction: () -> Unit,
     onDeleteAction: () -> Unit,
@@ -1430,11 +1472,10 @@ private fun SelectionActionsSheet(
                     .widthIn(max = 640.dp)
                     .fillMaxWidth(),
             ) {
-                val visibleActionCount = 6 +
+                val visibleActionCount = 5 +
                     (if (showRenameAction) 1 else 0) +
-                    (if (showInfoAction) 1 else 0) +
                     (if (showHideAction) 1 else 0)
-                val isScrollable = maxWidth < (visibleActionCount * 60).dp
+                val isScrollable = maxWidth < (visibleActionCount * 50).dp
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1483,13 +1524,6 @@ private fun SelectionActionsSheet(
                     } else {
                         Modifier.weight(1f)
                     }
-                    SelectionAction(
-                        imageVector = AppIcons.Play,
-                        title = stringResource(R.string.play),
-                        tint = actionTint,
-                        onClick = onPlayAction,
-                        modifier = itemModifier,
-                    )
                     if (showRenameAction) {
                         SelectionAction(
                             imageVector = AppIcons.Edit,
@@ -1527,15 +1561,6 @@ private fun SelectionActionsSheet(
                         onClick = onMarkAction,
                         modifier = itemModifier,
                     )
-                    if (showInfoAction) {
-                        SelectionAction(
-                            imageVector = AppIcons.Info,
-                            title = stringResource(id = R.string.info),
-                            tint = actionTint,
-                            onClick = onInfoAction,
-                            modifier = itemModifier,
-                        )
-                    }
                     if (showHideAction) {
                         SelectionAction(
                             imageVector = AppIcons.HideSource,

@@ -71,12 +71,15 @@ class SelectionManagerTest {
         assertTrue(manager.isFolderSelected(folder1))
         assertTrue(manager.isFolderSelected(folder2))
         assertFalse(manager.isSingleVideoSelected)
+        assertFalse(manager.isSingleFolderSelected)
 
         manager.toggleFolderSelection(folder2)
         assertFalse(manager.isFolderSelected(folder2))
+        assertTrue(manager.isSingleFolderSelected)
 
         manager.selectVideo(video)
         assertEquals(2, manager.selectionItems.size)
+        assertFalse(manager.isSingleFolderSelected)
 
         manager.clearSelection()
         assertTrue(manager.selectionItems.isEmpty())
