@@ -1,15 +1,35 @@
-*.iml
-.idea
-.gradle
-.kotlin
-/local.properties
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# Gradle & Build
+.gradle/
+.kotlin/
+build/
+**/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Local Config & Signing
 local.properties
+keystore.properties
 *.jks
-/keystore.properties
+*.keystore
+
+# Android Studio & IDEs
+.idea/
+.vscode/
+*.iml
+captures/
+
+# Native Build
+.externalNativeBuild/
+.cxx/
+
+# OS & Temp
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.bak
 __pycache__/
 *.py[cod]

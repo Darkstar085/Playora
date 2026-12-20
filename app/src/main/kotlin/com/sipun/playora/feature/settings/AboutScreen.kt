@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,6 +47,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -214,11 +216,10 @@ internal fun AboutScreenContent(navigateUp: () -> Unit) {
                                     .background(LocalAccentBrush.current),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
-                                    imageVector = AppIcons.Play,
+                                Image(
+                                    painter = painterResource(R.drawable.ic_launcher_foreground),
                                     contentDescription = null,
-                                    tint = Color.White,
-                                    modifier = Modifier.size(42.dp),
+                                    modifier = Modifier.size(62.dp),
                                 )
                             }
                             Spacer(Modifier.height(8.dp))
