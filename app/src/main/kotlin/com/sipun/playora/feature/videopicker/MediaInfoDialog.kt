@@ -1,185 +1,365 @@
 ﻿package com.sipun.playora.feature.videopicker.composables
 
+import android.content.ClipData
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import com.sipun.playora.R
 import com.sipun.playora.core.common.Utils
 import com.sipun.playora.core.model.MediaInfo
 import com.sipun.playora.core.ui.components.AppDialog
+import com.sipun.playora.core.ui.designsystem.AppIcons
+import com.sipun.playora.core.ui.theme.isAppGlassActive
 
 @Composable
 fun MediaInfoDialog(mediaInfo: MediaInfo, onDismiss: () -> Unit) {
+    val glassActive = isAppGlassActive()
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val fullPath = "${mediaInfo.video.parentPath.trimEnd('/')}/${mediaInfo.video.nameWithExtension}"
+    val resolutionBadge = mediaInfo.videoStream?.let { stream ->
+        val shortEdge = minOf(stream.frameWidth, stream.frameHeight)
+        if (shortEdge > 0) "${shortEdge}p" else null
+    }
+    val fpsBadge = mediaInfo.videoStream?.let { stream ->
+        val fps = stream.frameRate.toInt()
+        if (fps > 0) "$fps fps" else null
+    }
+    val codecBadge = mediaInfo.videoStream?.codecName?.substringBefore(" /")?.trim()?.takeIf { it.isNotEmpty() }
+
     AppDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(
-                text = mediaInfo.video.displayName,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = mediaInfo.video.nameWithExtension,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    resolutionBadge?.let { SpecPill(it) }
+                    fpsBadge?.let { SpecPill(it) }
+                    codecBadge?.let { SpecPill(it) }
+                    SpecPill(mediaInfo.video.formattedFileSize)
+                    SpecPill(mediaInfo.video.formattedDuration)
+                }
+            }
         },
         content = {
-            HorizontalDivider()
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.heightIn(max = 440.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 item {
-                    MediaInfoTitle(text = stringResource(R.string.file))
-                    MediaInfoText(
-                        title = stringResource(id = R.string.file),
-                        subText = mediaInfo.video.nameWithExtension,
-                    )
-                    MediaInfoText(
-                        title = stringResource(id = R.string.location),
-                        subText = mediaInfo.video.parentPath,
-                    )
-                    MediaInfoText(
-                        title = stringResource(id = R.string.size),
-                        subText = mediaInfo.video.formattedFileSize,
-                    )
-                    MediaInfoText(
-                        title = stringResource(id = R.string.duration),
-                        subText = mediaInfo.video.formattedDuration,
-                    )
-                    mediaInfo.video.format?.let {
-                        MediaInfoText(
-                            title = stringResource(id = R.string.format),
-                            subText = it,
+                    MediaInfoCard(
+                        icon = AppIcons.Folder,
+                        title = stringResource(R.string.file),
+                        glassActive = glassActive,
+                        trailing = {
+                            Row(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        scope.launch {
+                                            clipboard.setClipEntry(
+                                                ClipEntry(ClipData.newPlainText("path", fullPath)),
+                                            )
+                                        }
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ContentCopy,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    text = "Copy path",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        },
+                    ) {
+                        MediaInfoRow(
+                            label = stringResource(R.string.location),
+                            value = mediaInfo.video.parentPath,
                         )
-                    }
-                    mediaInfo.videoStream?.let { videoStream ->
-                        MediaInfoTitle(text = stringResource(id = R.string.video_track))
-                        videoStream.title?.let {
-                            MediaInfoText(
-                                title = stringResource(id = R.string.title),
-                                subText = it,
-                            )
-                        }
-                        MediaInfoText(
-                            title = stringResource(id = R.string.codec),
-                            subText = videoStream.codecName,
+                        MediaInfoRow(
+                            label = stringResource(R.string.size),
+                            value = mediaInfo.video.formattedFileSize,
                         )
-                        MediaInfoText(
-                            title = stringResource(id = R.string.resolution),
-                            subText = "${videoStream.frameWidth} x ${videoStream.frameHeight}",
+                        MediaInfoRow(
+                            label = stringResource(R.string.duration),
+                            value = mediaInfo.video.formattedDuration,
                         )
-                        MediaInfoText(
-                            title = stringResource(id = R.string.frame_rate),
-                            subText = videoStream.frameRate.toInt().toString(),
-                        )
-                        Utils.formatBitrate(videoStream.bitRate)?.let {
-                            MediaInfoText(
-                                title = stringResource(id = R.string.bitrate),
-                                subText = it,
+                        mediaInfo.video.format?.let {
+                            MediaInfoRow(
+                                label = stringResource(R.string.format),
+                                value = it,
                             )
                         }
                     }
                 }
+
+                mediaInfo.videoStream?.let { videoStream ->
+                    item {
+                        MediaInfoCard(
+                            icon = AppIcons.Movie,
+                            title = stringResource(R.string.video_track),
+                            glassActive = glassActive,
+                        ) {
+                            videoStream.title?.let {
+                                MediaInfoRow(
+                                    label = stringResource(R.string.title),
+                                    value = it,
+                                )
+                            }
+                            MediaInfoRow(
+                                label = stringResource(R.string.codec),
+                                value = videoStream.codecName,
+                            )
+                            MediaInfoRow(
+                                label = stringResource(R.string.resolution),
+                                value = "${videoStream.frameWidth} × ${videoStream.frameHeight}",
+                            )
+                            MediaInfoRow(
+                                label = stringResource(R.string.frame_rate),
+                                value = "${videoStream.frameRate.toInt()} fps",
+                            )
+                            Utils.formatBitrate(videoStream.bitRate)?.let {
+                                MediaInfoRow(
+                                    label = stringResource(R.string.bitrate),
+                                    value = it,
+                                )
+                            }
+                        }
+                    }
+                }
+
                 itemsIndexed(mediaInfo.audioStreams) { index, audioStream ->
-                    MediaInfoTitle(
-                        text = "${stringResource(id = R.string.audio_track)} #${index + 1}",
-                    )
-                    audioStream.title?.let {
-                        MediaInfoText(
-                            title = stringResource(id = R.string.title),
-                            subText = it,
-                        )
+                    val language = Utils.formatLanguage(audioStream.language)
+                    val header = buildString {
+                        append("${stringResource(R.string.audio_track)} #${index + 1}")
+                        if (!language.isNullOrBlank()) append(" · $language")
                     }
-                    MediaInfoText(
-                        title = stringResource(id = R.string.codec),
-                        subText = audioStream.codecName,
-                    )
-                    MediaInfoText(
-                        title = stringResource(id = R.string.sample_rate),
-                        subText = "${audioStream.sampleRate} Hz",
-                    )
-                    MediaInfoText(
-                        title = stringResource(id = R.string.sample_format),
-                        subText = audioStream.sampleFormat.toString(),
-                    )
-                    Utils.formatBitrate(audioStream.bitRate)?.let {
-                        MediaInfoText(
-                            title = stringResource(id = R.string.bitrate),
-                            subText = it,
+                    MediaInfoCard(
+                        icon = AppIcons.Headset,
+                        title = header,
+                        glassActive = glassActive,
+                    ) {
+                        audioStream.title?.let {
+                            MediaInfoRow(
+                                label = stringResource(R.string.title),
+                                value = it,
+                            )
+                        }
+                        MediaInfoRow(
+                            label = stringResource(R.string.codec),
+                            value = audioStream.codecName,
                         )
-                    }
-                    MediaInfoText(
-                        title = stringResource(id = R.string.channels),
-                        subText = audioStream.channelLayout ?: audioStream.channels.toString(),
-                    )
-                    Utils.formatLanguage(audioStream.language)?.let {
-                        MediaInfoText(
-                            title = stringResource(id = R.string.language),
-                            subText = it,
+                        MediaInfoRow(
+                            label = stringResource(R.string.channels),
+                            value = audioStream.channelLayout ?: audioStream.channels.toString(),
+                        )
+                        Utils.formatBitrate(audioStream.bitRate)?.let {
+                            MediaInfoRow(
+                                label = stringResource(R.string.bitrate),
+                                value = it,
+                            )
+                        }
+                        MediaInfoRow(
+                            label = stringResource(R.string.sample_rate),
+                            value = "${audioStream.sampleRate} Hz",
+                        )
+                        MediaInfoRow(
+                            label = stringResource(R.string.sample_format),
+                            value = audioStream.sampleFormat.toString(),
                         )
                     }
                 }
+
                 itemsIndexed(mediaInfo.subtitleStreams) { index, subtitleStream ->
-                    MediaInfoTitle(
-                        text = "${stringResource(id = R.string.subtitle_track)} #${index + 1}",
-                    )
-                    subtitleStream.title?.let {
-                        MediaInfoText(
-                            title = stringResource(id = R.string.title),
-                            subText = it,
-                        )
+                    val language = Utils.formatLanguage(subtitleStream.language)
+                    val header = buildString {
+                        append("${stringResource(R.string.subtitle_track)} #${index + 1}")
+                        if (!language.isNullOrBlank()) append(" · $language")
                     }
-                    MediaInfoText(
-                        title = stringResource(id = R.string.codec),
-                        subText = subtitleStream.codecName,
-                    )
-                    Utils.formatLanguage(subtitleStream.language)?.let {
-                        MediaInfoText(
-                            title = stringResource(id = R.string.language),
-                            subText = it,
+                    MediaInfoCard(
+                        icon = AppIcons.Subtitle,
+                        title = header,
+                        glassActive = glassActive,
+                    ) {
+                        subtitleStream.title?.let {
+                            MediaInfoRow(
+                                label = stringResource(R.string.title),
+                                value = it,
+                            )
+                        }
+                        MediaInfoRow(
+                            label = stringResource(R.string.codec),
+                            value = subtitleStream.codecName,
                         )
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(text = stringResource(id = R.string.okay)) }
+            Text(
+                text = stringResource(R.string.okay),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f), CircleShape)
+                    .border(
+                        width = 0.75.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                        shape = CircleShape,
+                    )
+                    .clickable(onClick = onDismiss)
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+            )
         },
     )
 }
 
 @Composable
-private fun MediaInfoTitle(
-    text: String,
-    paddingValues: PaddingValues = PaddingValues(
-        top = 16.dp,
-        bottom = 2.dp,
-    ),
+private fun MediaInfoCard(
+    icon: ImageVector,
+    title: String,
+    glassActive: Boolean,
+    trailing: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
+    val shape = RoundedCornerShape(18.dp)
+    val bgColor = if (glassActive) {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+    val borderColor = if (glassActive) {
+        Color.White.copy(alpha = 0.12f)
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(bgColor, shape)
+            .border(0.75.dp, borderColor, shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            trailing?.invoke()
+        }
+        content()
+    }
+}
+
+@Composable
+private fun SpecPill(text: String) {
+    val shape = CircleShape
     Text(
         text = text,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(paddingValues = paddingValues),
+        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), shape)
+            .border(0.75.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f), shape)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
     )
 }
 
 @Composable
-private fun MediaInfoText(title: String, subText: String, modifier: Modifier = Modifier) {
-    Row(modifier = modifier) {
+private fun MediaInfoRow(
+    label: String,
+    value: String,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 1.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
         Text(
-            text = "$title: ",
-            style = MaterialTheme.typography.titleSmall,
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(text = subText)
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
