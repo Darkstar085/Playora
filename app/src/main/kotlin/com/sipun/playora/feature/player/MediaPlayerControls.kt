@@ -96,7 +96,10 @@ internal fun MediaPlayerControls(
         overlayView,
     ) {
         if (overlayView == null) {
-            runCatching { rootFocusRequester.requestFocus() }
+            try {
+                rootFocusRequester.requestFocus()
+            } catch (_: Throwable) {
+            }
         }
     }
 

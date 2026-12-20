@@ -68,7 +68,12 @@ class LocalPrivacyRepository(
         ).apply {
             if (!exists()) mkdirs()
             val nomedia = File(this, ".nomedia")
-            if (!nomedia.exists()) runCatching { nomedia.createNewFile() }
+            if (!nomedia.exists()) {
+                try {
+                    nomedia.createNewFile()
+                } catch (_: Throwable) {
+                }
+            }
         }
     }
 

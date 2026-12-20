@@ -67,8 +67,9 @@ internal fun Context.startPlayback(
 }
 
 private fun Context.startPlayback(uri: Uri, playlist: List<Uri>?, grantReadPermission: Boolean) {
-    runCatching {
+    try {
         sendBroadcast(Intent(PlayerActivity.ACTION_CANCEL_PIP).setPackage(packageName))
+    } catch (_: Throwable) {
     }
     if (grantReadPermission) {
         (playlist ?: listOf(element = uri)).forEach {

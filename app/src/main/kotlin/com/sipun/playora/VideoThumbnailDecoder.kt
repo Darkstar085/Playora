@@ -234,7 +234,10 @@ class VideoThumbnailDecoder(
             }
             editor.commit()
         } catch (_: Exception) {
-            runCatching { editor.abort() }
+            try {
+                editor.abort()
+            } catch (_: Throwable) {
+            }
         }
     }
 

@@ -56,11 +56,12 @@ class LocalSystemService(private val context: Context) : SystemService {
 
     override suspend fun pickFolder(): Uri? = withContext(Dispatchers.Main.immediate) {
         pickDocumentTreeLauncher?.launch(input = null)?.also { uri ->
-            runCatching {
+            try {
                 context.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
                 )
+            } catch (_: Throwable) {
             }
         }
     }

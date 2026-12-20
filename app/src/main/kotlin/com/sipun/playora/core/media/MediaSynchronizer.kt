@@ -99,7 +99,7 @@ class LocalMediaSynchronizer(
                 UriListConverter.fromStringToList(it.externalSubs)
             }.toSet()
 
-            unwantedMediaStates.onEach { mediaState ->
+            unwantedMediaStates.forEach { mediaState ->
                 for (sub in UriListConverter.fromStringToList(mediaState.externalSubs)) {
                     if (sub !in currentMediaExternalSubs) {
                         try {

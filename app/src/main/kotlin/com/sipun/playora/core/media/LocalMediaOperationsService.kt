@@ -450,11 +450,12 @@ class LocalMediaOperationsService(private val context: Context) : MediaOperation
     }
 
     private fun deleteDocumentQuietly(uri: Uri) {
-        runCatching {
+        try {
             DocumentsContract.deleteDocument(
                 contentResolver,
                 uri,
             )
+        } catch (_: Throwable) {
         }
     }
 

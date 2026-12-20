@@ -201,7 +201,10 @@ fun rememberBatteryAndClockStatus(uppercaseAmPm: Boolean = true): BatteryAndCloc
 
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
-            runCatching { context.unregisterReceiver(receiver) }
+            try {
+                context.unregisterReceiver(receiver)
+            } catch (_: Throwable) {
+            }
         }
     }
 
@@ -319,7 +322,10 @@ suspend fun captureVideoFrame(context: Context, player: Player?): Boolean {
                 ) ?: retriever.getFrameAtTime(currentPosUs)
             } catch (_: Exception) {
             } finally {
-                runCatching { retriever.release() }
+                try {
+                    retriever.release()
+                } catch (_: Throwable) {
+                }
             }
         }
         if (bitmap == null) {

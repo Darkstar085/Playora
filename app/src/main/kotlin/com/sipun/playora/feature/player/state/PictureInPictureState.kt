@@ -217,7 +217,10 @@ class PictureInPictureState(
             return onDispose {
                 pictureInPicture?.removeOnPictureInPictureEventListener(listener = eventListener)
                 pictureInPicture?.close()
-                runCatching { activity.unregisterReceiver(pipBroadcastReceiver) }
+                try {
+                    activity.unregisterReceiver(pipBroadcastReceiver)
+                } catch (_: Throwable) {
+                }
             }
         }
 
@@ -247,7 +250,10 @@ class PictureInPictureState(
 
     private fun onExitPictureInPictureMode(receiver: BroadcastReceiver) {
         isInPictureInPictureMode = false
-        runCatching { activity.unregisterReceiver(receiver) }
+        try {
+            activity.unregisterReceiver(receiver)
+        } catch (_: Throwable) {
+        }
     }
 
     private fun updatePictureInPictureActions() {

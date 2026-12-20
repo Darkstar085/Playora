@@ -183,8 +183,9 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        runCatching {
+        try {
             sendBroadcast(Intent(ACTION_CANCEL_PIP).setPackage(packageName))
+        } catch (_: Throwable) {
         }
         androidx.core.content.ContextCompat.registerReceiver(
             this,
@@ -303,7 +304,10 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        runCatching { unregisterReceiver(cancelPipReceiver) }
+        try {
+            unregisterReceiver(cancelPipReceiver)
+        } catch (_: Throwable) {
+        }
         backgroundControllerFuture?.let {
             MediaController.releaseFuture(it)
             mediaController = null
