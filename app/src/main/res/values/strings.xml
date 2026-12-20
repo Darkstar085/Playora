@@ -373,7 +373,10 @@
     <string name="vault_hint_after_hide">Video hidden! Tap “Playora” anytime to view your vault</string>
     <string name="apply">Apply</string>
     <string name="search_language">Search language…</string>
-    <string name="preferred_audio_lang_desc">Choose the default language for audio tracks.</string>
+    <string name="preferred_audio_lang_desc">Choose one or more preferred audio languages in priority order.</string>
+    <string name="audio_priority_order">Priority order (drag to reorder)</string>
+    <string name="audio_priority_fallback_hint">Falls back to the video\'s default track if none match.</string>
+    <string name="remove_language">Remove</string>
     <string name="preferred_subtitle_lang_desc">Choose the default language for subtitles.</string>
     <string name="resume_desc">Select whether to resume played videos from where you stopped.</string>
     <string name="resume_yes_desc">Resume from the last playback position</string>

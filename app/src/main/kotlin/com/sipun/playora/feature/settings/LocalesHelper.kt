@@ -30,4 +30,18 @@ object LocalesHelper {
             ""
         }
     }
+
+    fun parseLanguageList(raw: String): List<String> =
+        raw.split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+
+    fun getLocaleDisplayLanguages(raw: String): String {
+        val codes = parseLanguageList(raw)
+        if (codes.isEmpty()) return ""
+        return codes.joinToString(" -> ") { code ->
+            getLocaleDisplayLanguage(code).ifBlank { code }
+        }
+    }
 }

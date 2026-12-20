@@ -38,6 +38,12 @@ data class PlayerPreferences(
 
     val subtitleOffsetY: Float = 0f,
 ) {
+    val preferredAudioLanguages: List<String>
+        get() = preferredAudioLanguage
+            .split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
 
     companion object {
         const val DEFAULT_SEEK_INCREMENT = 10

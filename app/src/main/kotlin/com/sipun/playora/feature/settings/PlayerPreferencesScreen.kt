@@ -32,7 +32,7 @@ import com.sipun.playora.core.ui.designsystem.AppIcons
 import com.sipun.playora.core.ui.theme.AppGlassBackdropBox
 import com.sipun.playora.core.ui.theme.LocalGlassBackdrop
 import com.sipun.playora.core.ui.theme.LocalLiquidGlassEnabled
-import com.sipun.playora.settings.composables.LanguageSelectionBottomSheet
+import com.sipun.playora.settings.composables.MultiLanguageSelectionBottomSheet
 import com.sipun.playora.settings.composables.ResumeSelectionBottomSheet
 import com.sipun.playora.settings.utils.LocalesHelper
 import io.github.itshedimisawi.vitro.rememberGlassBackdrop
@@ -156,7 +156,7 @@ private fun PlayerPreferencesScreenContent(
                                 ClickablePreferenceItem(
                                     title = stringResource(id = R.string.preferred_audio_lang),
                                     description =
-                                        LocalesHelper.getLocaleDisplayLanguage(
+                                        LocalesHelper.getLocaleDisplayLanguages(
                                             state.preferences.preferredAudioLanguage,
                                         )
                                             .takeIf { it.isNotBlank() }
@@ -203,14 +203,16 @@ private fun PlayerPreferencesScreenContent(
                     }
 
                     PlayerPreferenceDialog.AudioLanguageDialog -> {
-                        LanguageSelectionBottomSheet(
+                        MultiLanguageSelectionBottomSheet(
                             title = stringResource(id = R.string.preferred_audio_lang),
                             subtitle = stringResource(id = R.string.preferred_audio_lang_desc),
                             languages = languages,
-                            selectedLanguage = state.preferences.preferredAudioLanguage,
-                            onApply = {
+                            selectedLanguages = state.preferences.preferredAudioLanguages,
+                            onApply = { selectedList ->
                                 onAction(
-                                    PlayerPreferencesUiEvent.UpdateAudioLanguage(it),
+                                    PlayerPreferencesUiEvent.UpdateAudioLanguage(
+                                        selectedList.joinToString(","),
+                                    ),
                                 )
                                 onAction(PlayerPreferencesUiEvent.ShowDialog(value = null))
                             },

@@ -422,7 +422,14 @@ class PlayerService : MediaSessionService() {
                         .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
                         .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
                         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                        .setPreferredAudioLanguage(playerPreferences.preferredAudioLanguage)
+                        .apply {
+                            val audioLanguages = playerPreferences.preferredAudioLanguages
+                            if (audioLanguages.isNotEmpty()) {
+                                setPreferredAudioLanguages(*audioLanguages.toTypedArray())
+                            } else {
+                                setPreferredAudioLanguage(null)
+                            }
+                        }
                         .setPreferredTextLanguage(playerPreferences.preferredSubtitleLanguage),
                 )
             }
@@ -998,7 +1005,14 @@ class PlayerService : MediaSessionService() {
         trackSelector = DefaultTrackSelector(applicationContext).apply {
             setParameters(
                 buildUponParameters()
-                    .setPreferredAudioLanguage(playerPreferences.preferredAudioLanguage)
+                    .apply {
+                        val audioLanguages = playerPreferences.preferredAudioLanguages
+                        if (audioLanguages.isNotEmpty()) {
+                            setPreferredAudioLanguages(*audioLanguages.toTypedArray())
+                        } else {
+                            setPreferredAudioLanguage(null)
+                        }
+                    }
                     .setPreferredTextLanguage(playerPreferences.preferredSubtitleLanguage),
             )
         }
