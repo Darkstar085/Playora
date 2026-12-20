@@ -483,7 +483,7 @@ fun ControlsTopView(
                         fontWeight = FontWeight.SemiBold,
                     ),
                     color = Color.White,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(weight = 1f),
                 )

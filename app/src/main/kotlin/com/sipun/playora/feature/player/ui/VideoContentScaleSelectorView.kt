@@ -210,12 +210,7 @@ private fun VideoContentScaleCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(
-                        color = Color(0xFF222B36),
-                        shape = RoundedCornerShape(10.dp),
-                    ),
+                modifier = Modifier.size(28.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 when (contentScale) {

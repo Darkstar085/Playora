@@ -166,20 +166,12 @@ fun BoxScope.SubtitleSelectorView(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(46.dp)
-                                    .clip(RoundedCornerShape(13.dp))
-                                    .background(Color(0xFF261D36)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.ClosedCaption,
-                                    contentDescription = null,
-                                    tint = Color(0xFFBA86FC),
-                                    modifier = Modifier.size(26.dp),
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ClosedCaption,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp),
+                            )
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     text = stringResource(R.string.subtitle_track),
@@ -287,8 +279,8 @@ fun BoxScope.SubtitleSelectorView(
 
                         Surface(
                             shape = RoundedCornerShape(20.dp),
-                            color = Color(0xFF221A2C),
-                            border = BorderStroke(1.dp, Color(0xFF382C44)),
+                            color = Color(0xFF18222B),
+                            border = BorderStroke(1.dp, Color(0xFF2A3A48)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
@@ -304,7 +296,7 @@ fun BoxScope.SubtitleSelectorView(
                                 Icon(
                                     imageVector = Icons.Rounded.FolderOpen,
                                     contentDescription = null,
-                                    tint = Color(0xFFBA86FC),
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
@@ -314,7 +306,7 @@ fun BoxScope.SubtitleSelectorView(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 14.sp,
                                     ),
-                                    color = Color(0xFFE1D5F5),
+                                    color = Color.White,
                                 )
                             }
                         }

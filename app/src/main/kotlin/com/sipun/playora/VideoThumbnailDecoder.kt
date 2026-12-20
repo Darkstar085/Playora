@@ -96,14 +96,23 @@ class VideoThumbnailDecoder(
         }
 
         val rawBitmap = MediaMetadataRetriever().use { nativeRetriever ->
-            MediaThumbnailRetriever().use { ffmpegRetriever ->
+            val ffmpegRetriever = try {
+                MediaThumbnailRetriever()
+            } catch (_: Throwable) {
+                null
+            }
+            try {
                 val systemRetriever = runCatching {
                     nativeRetriever.apply { setDataSource(source = source) }
                 }.getOrNull()
-                val fallbackRetriever = try {
-                    ffmpegRetriever.setDataSource(source = source)
-                    ffmpegRetriever
-                } catch (_: IllegalArgumentException) {
+                val fallbackRetriever = if (ffmpegRetriever != null) {
+                    try {
+                        ffmpegRetriever.setDataSource(source = source)
+                        ffmpegRetriever
+                    } catch (_: Throwable) {
+                        null
+                    }
+                } else {
                     null
                 }
 
@@ -149,6 +158,11 @@ class VideoThumbnailDecoder(
                         }
                     }
                 } ?: throw IllegalStateException("Failed to get video thumbnail.")
+            } finally {
+                try {
+                    ffmpegRetriever?.close()
+                } catch (_: Throwable) {
+                }
             }
         }
 

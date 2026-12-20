@@ -25,9 +25,11 @@ import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.session.CommandButton
 import androidx.media3.session.CommandButton.ICON_UNDEFINED
@@ -976,9 +978,22 @@ class PlayerService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         decoderManager = DecoderManager()
-        val renderersFactory = NextRenderersFactory(
-            context = applicationContext,
-        ).setDecoderManager(decoderManager = decoderManager)
+        val renderersFactory = if (isFfmpegNativeAvailable) {
+            NextRenderersFactory(
+                context = applicationContext,
+            ).setDecoderManager(decoderManager = decoderManager)
+        } else {
+            DefaultRenderersFactory(applicationContext)
+                .setEnableDecoderFallback(true)
+                .setMediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
+                    val infos = MediaCodecSelector.DEFAULT.getDecoderInfos(
+                        mimeType,
+                        requiresSecureDecoder,
+                        requiresTunnelingDecoder,
+                    )
+                    infos.filterNot { it.name.startsWith("c2.goldfish.") }.ifEmpty { infos }
+                }
+        }
 
         trackSelector = DefaultTrackSelector(applicationContext).apply {
             setParameters(
@@ -1018,7 +1033,9 @@ class PlayerService : MediaSessionService() {
                 }
             }
 
-        decoderManager.attach(player = player)
+        if (isFfmpegNativeAvailable) {
+            decoderManager.attach(player = player)
+        }
         player.addAnalyticsListener(decoderAnalyticsListener)
 
         try {

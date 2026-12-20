@@ -21,15 +21,35 @@ import com.sipun.playora.feature.player.extensions.ffmpegExtraction
 import com.sipun.playora.feature.player.extensions.videoDecoderMode
 import com.sipun.playora.feature.player.model.DecoderMode
 
+internal val isFfmpegNativeAvailable: Boolean by lazy {
+    try {
+        System.loadLibrary("media3ext")
+        true
+    } catch (_: Throwable) {
+        false
+    }
+}
+
 @UnstableApi
 internal class ApiMediaSourceFactory(
     private val context: Context,
     private val dataSourceFactory: DataSource.Factory,
-) : MediaSource.Factory by DefaultMediaSourceFactory(
-    context,
-    FfmpegSubtitleExtractorsFactory(),
-).setDataSourceFactory(dataSourceFactory).withFfmpegSubtitles(dataSourceFactory) {
+) : MediaSource.Factory by (
+    if (isFfmpegNativeAvailable) {
+        DefaultMediaSourceFactory(
+            context,
+            FfmpegSubtitleExtractorsFactory(),
+        ).setDataSourceFactory(dataSourceFactory).withFfmpegSubtitles(dataSourceFactory)
+    } else {
+        DefaultMediaSourceFactory(context).setDataSourceFactory(dataSourceFactory)
+    }
+) {
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+        if (!isFfmpegNativeAvailable) {
+            return DefaultMediaSourceFactory(context)
+                .setDataSourceFactory(dataSourceFactory)
+                .createMediaSource(mediaItem)
+        }
         if (mediaItem.usesFfmpegExtractor) {
             return FfmpegMediaSourceFactory(dataSourceFactory).createMediaSource(mediaItem)
         }
@@ -65,6 +85,7 @@ internal class ExternalAudioMediaSourceFactory(private val delegate: MediaSource
 internal val MediaItem.usesFfmpegExtractor: Boolean
     @Suppress("DEPRECATION")
     get() {
+        if (!isFfmpegNativeAvailable) return false
         val config = localConfiguration ?: return false
         return mediaMetadata.ffmpegExtraction && config.drmConfiguration == null &&
                 Util.inferContentType(
@@ -75,6 +96,7 @@ internal val MediaItem.usesFfmpegExtractor: Boolean
 
 internal val MediaItem.videoDecoderBackend: DecoderMode
     get() = when {
+        !isFfmpegNativeAvailable -> DecoderMode.HARDWARE
         (mediaMetadata.videoDecoderMode ?: DecoderMode.FFMPEG) == DecoderMode.FFMPEG -> DecoderMode.FFMPEG
         usesFfmpegExtractor -> DecoderMode.HW_PLUS
         else -> DecoderMode.HARDWARE

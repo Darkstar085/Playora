@@ -28,6 +28,7 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +51,7 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.sipun.playora.R
+import com.sipun.playora.core.media.SubtitleTracker
 import com.sipun.playora.core.model.ApplicationPreferences
 import com.sipun.playora.core.model.MediaLayoutMode
 import com.sipun.playora.core.model.Video
@@ -126,6 +128,16 @@ fun VideoListItem(
     onDeleteClick: (() -> Unit)? = null,
 ) {
     val path = video.path.substringBeforeLast(delimiter = "/")
+    val context = LocalContext.current
+    val hasSubtitles by produceState(
+        initialValue = video.subtitleStreams.isNotEmpty(),
+        key1 = video.uriString,
+        key2 = video.dateModified,
+    ) {
+        if (!value) {
+            value = SubtitleTracker.hasSubtitles(context, video)
+        }
+    }
     val showPath = preferences.showPathField && path.isNotBlank()
     val showSize =
         preferences.showSizeField && video.size > 0 && video.formattedFileSize.isNotBlank()
@@ -193,7 +205,7 @@ fun VideoListItem(
                 overflow = TextOverflow.Ellipsis,
             )
         },
-        supportingContent = if (showPath || showSize || showResolution) {
+        supportingContent = if (showPath || showSize || showResolution || hasSubtitles) {
             {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -206,7 +218,7 @@ fun VideoListItem(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (showSize || showResolution) {
+                    if (showSize || showResolution || hasSubtitles) {
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -217,6 +229,13 @@ fun VideoListItem(
                             }
                             if (showResolution) {
                                 InfoChip(text = "${video.height}p")
+                            }
+                            if (hasSubtitles) {
+                                InfoChip(
+                                    text = "CC",
+                                    backgroundColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
                             }
                         }
                     }
@@ -249,6 +268,16 @@ fun VideoGridItem(
     onHideClick: (() -> Unit)? = null,
     onDeleteClick: (() -> Unit)? = null,
 ) {
+    val context = LocalContext.current
+    val hasSubtitles by produceState(
+        initialValue = video.subtitleStreams.isNotEmpty(),
+        key1 = video.uriString,
+        key2 = video.dateModified,
+    ) {
+        if (!value) {
+            value = SubtitleTracker.hasSubtitles(context, video)
+        }
+    }
     val hasOverflowMenu = !selected &&
         (onRenameClick != null || onInfoClick != null || onHideClick != null || onDeleteClick != null)
 
@@ -283,6 +312,7 @@ fun VideoGridItem(
                 ThumbnailView(
                     video = video,
                     preferences = preferences,
+                    showSubtitleBadge = hasSubtitles,
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -424,6 +454,7 @@ private fun ThumbnailView(
     modifier: Modifier = Modifier,
     video: Video,
     preferences: ApplicationPreferences,
+    showSubtitleBadge: Boolean = false,
 ) {
     val context = LocalContext.current
     val isLocalVideo = remember(video.uriString) { video.isLocalUri() }
@@ -476,6 +507,18 @@ private fun ThumbnailView(
                     .align(Alignment.TopStart),
                 backgroundColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = MaterialTheme.shapes.extraSmall,
+            )
+        }
+
+        if (showSubtitleBadge) {
+            InfoChip(
+                text = "CC",
+                modifier = Modifier
+                    .padding(5.dp)
+                    .align(Alignment.TopEnd),
+                backgroundColor = Color.Black.copy(alpha = 0.6f),
+                contentColor = Color.White,
                 shape = MaterialTheme.shapes.extraSmall,
             )
         }
