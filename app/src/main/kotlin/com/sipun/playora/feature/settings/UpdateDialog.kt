@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -256,11 +258,10 @@ private fun UpdateAvailableContent(
                     .background(LocalAccentBrush.current),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = AppIcons.Play,
+                Image(
+                    painter = painterResource(R.drawable.ic_launcher_foreground),
                     contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.size(58.dp),
                 )
             }
 
@@ -531,11 +532,10 @@ private fun UpdateDownloadingContent(
                 .background(LocalAccentBrush.current),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = AppIcons.Play,
+            Image(
+                painter = painterResource(R.drawable.ic_launcher_foreground),
                 contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(34.dp),
+                modifier = Modifier.size(54.dp),
             )
         }
 
