@@ -14,6 +14,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -75,6 +76,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -222,8 +224,9 @@ internal fun MediaPickerScreenContent(
     val shakeOffset = remember { Animatable(0f) }
     val haptic = LocalHapticFeedback.current
 
-    LaunchedEffect(state.preferences.hasSeenVaultHint, isRoot) {
-        if (!state.preferences.hasSeenVaultHint && isRoot) {
+    val isLibraryLoaded = state.mediaDataState is DataState.Success
+    LaunchedEffect(state.preferences.hasSeenVaultHint, isRoot, isLibraryLoaded) {
+        if (!state.preferences.hasSeenVaultHint && isRoot && isLibraryLoaded) {
             delay(800)
             showVaultTooltip = true
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -235,7 +238,7 @@ internal fun MediaPickerScreenContent(
                 0f,
                 animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)
             )
-            delay(5500)
+            delay(8500)
             showVaultTooltip = false
             onAction(MediaPickerAction.UpdateMenu(state.preferences.copy(hasSeenVaultHint = true)))
         }
@@ -257,13 +260,16 @@ internal fun MediaPickerScreenContent(
                         val titleText = (state.folderName ?: stringResource(R.string.app_name))
                             .takeIf { !selectionManager.isInSelectionMode } ?: ""
                         if (titleText.isNotEmpty()) {
+                            var vaultAnchorHeightPx by remember { mutableIntStateOf(0) }
                             val titleGlassState = rememberGlassEffectState()
                             val titleInteractionSource = remember { MutableInteractionSource() }
                             val titleContentColor = rememberGlassContentColor(
                                 state = titleGlassState,
                                 fallback = MaterialTheme.colorScheme.onSurface,
                             )
-                            Box {
+                            Box(
+                                modifier = Modifier.onSizeChanged { vaultAnchorHeightPx = it.height },
+                            ) {
                                 Text(
                                     text = titleText,
                                     maxLines = 1,
@@ -340,10 +346,10 @@ internal fun MediaPickerScreenContent(
 
                                 if (showVaultTooltip && !selectionManager.isInSelectionMode) {
                                     Popup(
-                                        alignment = Alignment.BottomStart,
+                                        alignment = Alignment.TopStart,
                                         offset = IntOffset(
                                             x = 0,
-                                            y = with(LocalDensity.current) { 6.dp.roundToPx() },
+                                            y = vaultAnchorHeightPx + with(LocalDensity.current) { 8.dp.roundToPx() },
                                         ),
                                         onDismissRequest = {
                                             showVaultTooltip = false
@@ -692,16 +698,7 @@ internal fun MediaPickerScreenContent(
                                     interactionSource = fabInteraction,
                                     fallbackBackground = MaterialTheme.colorScheme.primary,
                                 )
-                                .border(
-                                    width = 0.85.dp,
-                                    brush = Brush.linearGradient(
-                                        listOf(
-                                            Color.White.copy(alpha = 0.55f),
-                                            Color.White.copy(alpha = 0.14f),
-                                        ),
-                                    ),
-                                    shape = fabShape,
-                                )
+                                .border(rememberGlassBarBorderStroke(), fabShape)
                                 .clickable(
                                     interactionSource = fabInteraction,
                                     indication = null,
@@ -709,10 +706,10 @@ internal fun MediaPickerScreenContent(
                                 ),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = AppIcons.Play,
+                            Image(
+                                painter = painterResource(R.drawable.ic_launcher_foreground),
                                 contentDescription = stringResource(R.string.play),
-                                tint = Color.White,
+                                modifier = Modifier.size(52.dp),
                             )
                         }
                     } else {
@@ -722,9 +719,10 @@ internal fun MediaPickerScreenContent(
                             contentColor = MaterialTheme.colorScheme.onPrimary,
                             shape = MaterialTheme.shapes.large,
                         ) {
-                            Icon(
-                                imageVector = AppIcons.Play,
+                            Image(
+                                painter = painterResource(R.drawable.ic_launcher_foreground),
                                 contentDescription = stringResource(R.string.play),
+                                modifier = Modifier.size(52.dp),
                             )
                         }
                     }
@@ -1590,18 +1588,27 @@ private fun VaultHintBubble(
     onDismiss: () -> Unit,
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
-    val bubbleColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val borderColor = primaryColor.copy(alpha = 0.5f)
+    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
+    val bubbleColor = if (liquidGlassEnabled) {
+        Color(0xE01A1D24)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHighest
+    }
+    val borderColor = if (liquidGlassEnabled) {
+        primaryColor.copy(alpha = 0.45f)
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+    }
 
     Column(
         modifier = Modifier
             .padding(start = 2.dp, end = 16.dp)
-            .widthIn(max = 290.dp),
+            .widthIn(max = 280.dp),
     ) {
         Canvas(
             modifier = Modifier
-                .padding(start = 20.dp)
-                .size(width = 14.dp, height = 7.dp),
+                .padding(start = 22.dp)
+                .size(width = 12.dp, height = 6.dp),
         ) {
             val path = Path().apply {
                 moveTo(size.width / 2f, 0f)
@@ -1614,68 +1621,42 @@ private fun VaultHintBubble(
 
         Surface(
             onClick = onClick,
-            shape = RoundedCornerShape(14.dp),
+            shape = CircleShape,
             color = bubbleColor,
-            border = BorderStroke(1.dp, borderColor),
-            shadowElevation = 8.dp,
+            border = BorderStroke(0.85.dp, borderColor),
+            shadowElevation = 10.dp,
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
+                Icon(
+                    imageVector = AppIcons.Lock,
+                    contentDescription = null,
+                    tint = primaryColor,
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = if (isFromHide) {
+                        stringResource(R.string.vault_hint_after_hide)
+                    } else {
+                        "Tap Playora for Secret Vault"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(
+                    imageVector = AppIcons.Close,
+                    contentDescription = stringResource(R.string.cancel),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(18.dp)
                         .clip(CircleShape)
-                        .background(primaryColor.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = AppIcons.Lock,
-                        contentDescription = null,
-                        tint = primaryColor,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.vault_hint_title),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                        ),
-                        color = primaryColor,
-                    )
-                    Text(
-                        text = if (isFromHide) {
-                            stringResource(R.string.vault_hint_after_hide)
-                        } else {
-                            stringResource(R.string.vault_hint_first_launch)
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 11.sp,
-                            lineHeight = 14.5.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(20.dp),
-                ) {
-                    Icon(
-                        imageVector = AppIcons.Close,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp),
-                    )
-                }
+                        .clickable(onClick = onDismiss)
+                        .padding(2.dp),
+                )
             }
         }
     }
