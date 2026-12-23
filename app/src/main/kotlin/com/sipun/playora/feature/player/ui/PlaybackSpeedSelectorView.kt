@@ -62,6 +62,7 @@ import com.sipun.playora.core.ui.theme.AppDarkGlassSheet
 import com.sipun.playora.core.ui.theme.AppGlassSlider
 import com.sipun.playora.core.ui.theme.LocalLiquidGlassEnabled
 import com.sipun.playora.core.ui.theme.appGlassSurface
+import com.sipun.playora.core.ui.theme.rememberGlassBarBorderStroke
 import com.sipun.playora.feature.player.state.rememberPlaybackParametersState
 import java.util.Locale
 import kotlin.math.abs
@@ -201,14 +202,12 @@ fun PlaybackSpeedSelectorView(
                                                 .appGlassSurface(
                                                     shape = CircleShape,
                                                     clear = true,
-                                                    tint = Color.White.copy(alpha = 0.08f),
-                                                    dimmed = 0.22f,
                                                     forceDark = true,
                                                     interactive = true,
                                                     interactionSource = minusInteraction,
                                                     fallbackBackground = Color(0xFF202730),
                                                 )
-                                                .border(0.75.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                                                .border(rememberGlassBarBorderStroke(forceDark = true), CircleShape)
                                         } else {
                                             Modifier
                                                 .clip(CircleShape)
@@ -241,15 +240,13 @@ fun PlaybackSpeedSelectorView(
                                     .appGlassSurface(
                                         shape = RoundedCornerShape(20.dp),
                                         clear = true,
-                                        tint = Color.White.copy(alpha = 0.10f),
-                                        dimmed = 0.20f,
                                         forceDark = true,
                                         interactive = true,
                                         interactionSource = speedPillInteraction,
                                         fallbackBackground = Color(0xFF202730),
                                         fallbackBorder = BorderStroke(1.dp, Color(0xFF2E3844)),
                                     )
-                                    .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(20.dp))
+                                    .border(rememberGlassBarBorderStroke(forceDark = true), RoundedCornerShape(20.dp))
                             } else {
                                 Modifier
                                     .clip(RoundedCornerShape(20.dp))
@@ -304,14 +301,12 @@ fun PlaybackSpeedSelectorView(
                                                 .appGlassSurface(
                                                     shape = CircleShape,
                                                     clear = true,
-                                                    tint = Color.White.copy(alpha = 0.08f),
-                                                    dimmed = 0.22f,
                                                     forceDark = true,
                                                     interactive = true,
                                                     interactionSource = plusInteraction,
                                                     fallbackBackground = Color(0xFF202730),
                                                 )
-                                                .border(0.75.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                                                .border(rememberGlassBarBorderStroke(forceDark = true), CircleShape)
                                         } else {
                                             Modifier
                                                 .clip(CircleShape)
@@ -423,21 +418,15 @@ fun PlaybackSpeedSelectorView(
                                             tint = if (isSelected) {
                                                 Color(0xFF1B88F5).copy(alpha = 0.72f)
                                             } else {
-                                                Color.White.copy(alpha = 0.06f)
+                                                Color.Unspecified
                                             },
-                                            dimmed = if (isSelected) 0.14f else 0.22f,
                                             forceDark = true,
                                             interactive = true,
                                             interactionSource = presetInteraction,
                                             fallbackBackground = if (isSelected) Color(0xFF1B88F5) else Color.Transparent,
                                         )
                                         .border(
-                                            width = 0.75.dp,
-                                            color = if (isSelected) {
-                                                Color.White.copy(alpha = 0.30f)
-                                            } else {
-                                                Color.White.copy(alpha = 0.10f)
-                                            },
+                                            border = rememberGlassBarBorderStroke(forceDark = true),
                                             shape = presetShape,
                                         )
                                 } else {

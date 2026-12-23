@@ -23,6 +23,7 @@ import android.view.PixelCopy
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -90,6 +91,7 @@ import com.sipun.playora.core.ui.theme.LocalGlassBackdrop
 import com.sipun.playora.core.ui.theme.LocalLiquidGlassEnabled
 import com.sipun.playora.core.ui.theme.appGlassContainer
 import com.sipun.playora.core.ui.theme.appGlassSurface
+import com.sipun.playora.core.ui.theme.rememberGlassBarBorderStroke
 import com.sipun.playora.feature.player.buttons.LoopButton
 import com.sipun.playora.feature.player.buttons.PlayerButton
 import com.sipun.playora.feature.player.buttons.PlayerButtonBlackAlpha
@@ -219,14 +221,23 @@ fun rememberBatteryAndClockStatus(uppercaseAmPm: Boolean = true): BatteryAndCloc
 fun BatteryAndClockView(modifier: Modifier = Modifier) {
     val status = rememberBatteryAndClockStatus(uppercaseAmPm = true)
 
+    val useGlass = LocalLiquidGlassEnabled.current && LocalGlassBackdrop.current != null
+
     Box(
-        modifier = modifier.appGlassSurface(
-            shape = CircleShape,
-            clear = true,
-            dimmed = 0.25f,
-            forceDark = true,
-            fallbackBackground = PlayerButtonBlackAlpha,
-        ),
+        modifier = modifier
+            .appGlassSurface(
+                shape = CircleShape,
+                clear = true,
+                forceDark = true,
+                fallbackBackground = PlayerButtonBlackAlpha,
+            )
+            .then(
+                if (useGlass) {
+                    Modifier.border(rememberGlassBarBorderStroke(forceDark = true), CircleShape)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),

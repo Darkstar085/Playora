@@ -130,14 +130,14 @@ fun rememberAppGlass(
                 dispersion = 0.03f,
                 saturation = if (clear) 1.18f else 1.24f,
                 brightness = when {
-                    forceDark || isDark -> if (clear) 0.02f else -0.02f
+                    forceDark || isDark -> if (clear) 0.02f else 0.02f
                     clear -> 0.04f
                     tint.isSpecified -> 0.06f
                     else -> 0.14f
                 },
                 highlightIntensity = when {
-                    forceDark || isDark -> if (highContrastDark) 1.35f else 1.20f
-                    else -> 1.15f
+                    forceDark || isDark -> if (highContrastDark) 1.35f else 1.25f
+                    else -> 1.18f
                 },
             )
             if (forceDark) {
@@ -150,9 +150,9 @@ fun rememberAppGlass(
             } else if ((isDark || forceDark) && !clear) {
                 glass = glass.tint(
                     if (highContrastDark) {
-                        Color(0x4012171E)
-                    } else {
                         Color.White.copy(alpha = 0.08f)
+                    } else {
+                        Color.White.copy(alpha = 0.06f)
                     },
                 )
             }
@@ -669,58 +669,55 @@ fun rememberGlassCardBorderColor(): Color {
 fun rememberGlassCardBorderBrush(): Brush {
     val isDark = LocalGlassDarkTheme.current ?: isSystemInDarkTheme()
     val highContrastDark = LocalIsHighContrastDarkTheme.current
-    val outline = MaterialTheme.colorScheme.outlineVariant
-    return remember(isDark, highContrastDark, outline) {
-        when {
-            isDark && highContrastDark -> Brush.linearGradient(
+    return remember(isDark, highContrastDark) {
+        if (isDark) {
+            Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.28f),
-                    Color.White.copy(alpha = 0.11f),
-                    Color.White.copy(alpha = 0.05f),
+                    Color.White.copy(alpha = if (highContrastDark) 0.46f else 0.42f),
+                    Color.White.copy(alpha = 0.14f),
+                    Color.White.copy(alpha = 0.06f),
                 ),
                 start = Offset.Zero,
-                end = Offset(600f, 600f),
+                end = Offset(420f, 420f),
             )
-            isDark -> Brush.linearGradient(
+        } else {
+            Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.22f),
-                    Color.White.copy(alpha = 0.08f),
-                    Color.White.copy(alpha = 0.04f),
+                    Color.White.copy(alpha = 0.98f),
+                    Color.White.copy(alpha = 0.45f),
+                    Color.Black.copy(alpha = 0.08f),
                 ),
                 start = Offset.Zero,
-                end = Offset(600f, 600f),
-            )
-            else -> Brush.linearGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.96f),
-                    outline.copy(alpha = 0.28f),
-                    outline.copy(alpha = 0.16f),
-                ),
-                start = Offset.Zero,
-                end = Offset(600f, 600f),
+                end = Offset(420f, 420f),
             )
         }
     }
 }
 
 @Composable
-fun rememberGlassBarBorderStroke(): BorderStroke {
-    val isDark = LocalGlassDarkTheme.current ?: isSystemInDarkTheme()
+fun rememberGlassBarBorderStroke(forceDark: Boolean = false): BorderStroke {
+    val isDark = forceDark || (LocalGlassDarkTheme.current ?: isSystemInDarkTheme())
     return BorderStroke(
-        width = 0.75.dp,
+        width = 0.85.dp,
         brush = if (isDark) {
             Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.24f),
-                    Color.White.copy(alpha = 0.07f),
+                colors = listOf(
+                    Color.White.copy(alpha = 0.42f),
+                    Color.White.copy(alpha = 0.14f),
+                    Color.White.copy(alpha = 0.06f),
                 ),
+                start = Offset.Zero,
+                end = Offset(420f, 420f),
             )
         } else {
             Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = 0.90f),
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.26f),
+                colors = listOf(
+                    Color.White.copy(alpha = 0.98f),
+                    Color.White.copy(alpha = 0.45f),
+                    Color.Black.copy(alpha = 0.08f),
                 ),
+                start = Offset.Zero,
+                end = Offset(420f, 420f),
             )
         },
     )

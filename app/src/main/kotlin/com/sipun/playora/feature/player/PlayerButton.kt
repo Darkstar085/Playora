@@ -3,6 +3,7 @@ package com.sipun.playora.feature.player.buttons
 import androidx.annotation.OptIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -50,6 +51,7 @@ import androidx.media3.ui.compose.state.rememberShuffleButtonState
 import com.sipun.playora.core.ui.theme.LocalGlassBackdrop
 import com.sipun.playora.core.ui.theme.LocalLiquidGlassEnabled
 import com.sipun.playora.core.ui.theme.appGlassSurface
+import com.sipun.playora.core.ui.theme.rememberGlassBarBorderStroke
 import com.sipun.playora.feature.player.LocalControlsVisibilityState
 import com.sipun.playora.R as coreUiR
 
@@ -160,20 +162,21 @@ fun PlayerButton(
             modifier = modifier
                 .then(
                     if (useGlass) {
-                        Modifier.appGlassSurface(
-                            shape = CircleShape,
-                            tint = glassTint,
-                            interactive = enabled,
-                            clear = true,
-                            dimmed = if (isNeutralContainer) 0.25f else 0.20f,
-                            forceDark = true,
-                            interactionSource = interactionSource,
-                            fallbackBackground = if (enabled) {
-                                colors.containerColor
-                            } else {
-                                colors.disabledContainerColor
-                            },
-                        )
+                        Modifier
+                            .appGlassSurface(
+                                shape = CircleShape,
+                                tint = glassTint,
+                                interactive = enabled,
+                                clear = true,
+                                forceDark = true,
+                                interactionSource = interactionSource,
+                                fallbackBackground = if (enabled) {
+                                    colors.containerColor
+                                } else {
+                                    colors.disabledContainerColor
+                                },
+                            )
+                            .border(rememberGlassBarBorderStroke(forceDark = true), CircleShape)
                     } else {
                         Modifier
                             .clip(shape = CircleShape)
