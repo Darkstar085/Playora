@@ -5,13 +5,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -60,8 +59,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,8 +71,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -456,46 +459,146 @@ fun AppGlassBottomSheetOverlay(
     val useGlass = isAppGlassActive()
     if (useGlass) {
         val isDark = LocalGlassDarkTheme.current ?: isSystemInDarkTheme()
-        val progress = remember { Animatable(0f) }
-        val dragOffset = remember { Animatable(0f) }
-        val scope = rememberCoroutineScope()
         val density = LocalDensity.current
-        val dismissThresholdPx = with(density) { 96.dp.toPx() }
+        val enterOffsetPx = with(density) { 420.dp.toPx() }
+        val dismissThresholdPx = with(density) { 120.dp.toPx() }
+        val offsetY = remember { Animatable(enterOffsetPx) }
+        val enterScale = remember { Animatable(0.92f) }
+        val backdropProgress = remember { Animatable(0f) }
+        var isDismissing by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
         val noOpInteraction = remember { MutableInteractionSource() }
         val glassTint = rememberGlassOverlayTint()
-        val glassBorder = BorderStroke(0.85.dp, rememberGlassOverlayBorderColor())
+        val glassBorder = rememberGlassBarBorderStroke()
         val sheetShape = RoundedCornerShape(30.dp)
 
-        LaunchedEffect(Unit) {
-            progress.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = 0.9f,
-                    stiffness = 380f,
-                ),
-            )
+        fun animateDismiss() {
+            if (isDismissing) return
+            isDismissing = true
+            scope.launch {
+                val exitOffset = launch {
+                    offsetY.animateTo(
+                        targetValue = enterOffsetPx,
+                        animationSpec = tween(durationMillis = 220),
+                    )
+                }
+                val exitScale = launch {
+                    enterScale.animateTo(
+                        targetValue = 0.94f,
+                        animationSpec = tween(durationMillis = 220),
+                    )
+                }
+                val exitBackdrop = launch {
+                    backdropProgress.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(durationMillis = 220),
+                    )
+                }
+                exitOffset.join()
+                exitScale.join()
+                exitBackdrop.join()
+                onDismissRequest()
+            }
         }
 
-        BackHandler(onBack = onDismissRequest)
+        LaunchedEffect(Unit) {
+            launch {
+                backdropProgress.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 200),
+                )
+            }
+            launch {
+                offsetY.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = 0.62f,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                )
+            }
+            launch {
+                enterScale.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = 0.58f,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                )
+            }
+        }
+
+        BackHandler(onBack = ::animateDismiss)
+
+        val dragFraction = (offsetY.value / dismissThresholdPx).coerceIn(0f, 1f)
+        val stretchFactor = (-offsetY.value / 1400f).coerceIn(0f, 0.04f)
+        val verticalDragModifier = Modifier.pointerInput(Unit) {
+            detectVerticalDragGestures(
+                onVerticalDrag = { change, dragAmount ->
+                    if (isDismissing) return@detectVerticalDragGestures
+                    change.consume()
+                    val next = offsetY.value + dragAmount
+                    val adjusted = if (next < 0f) {
+                        val resistance = 0.28f / (1f + abs(offsetY.value) / 90f)
+                        offsetY.value + (dragAmount * resistance)
+                    } else {
+                        next
+                    }
+                    scope.launch {
+                        offsetY.snapTo(adjusted)
+                    }
+                },
+                onDragEnd = {
+                    if (isDismissing) return@detectVerticalDragGestures
+                    if (offsetY.value > dismissThresholdPx) {
+                        animateDismiss()
+                    } else {
+                        scope.launch {
+                            offsetY.animateTo(
+                                targetValue = 0f,
+                                animationSpec = spring(
+                                    dampingRatio = 0.58f,
+                                    stiffness = Spring.StiffnessMediumLow,
+                                ),
+                            )
+                        }
+                    }
+                },
+                onDragCancel = {
+                    if (isDismissing) return@detectVerticalDragGestures
+                    scope.launch {
+                        offsetY.animateTo(
+                            targetValue = 0f,
+                            animationSpec = spring(
+                                dampingRatio = 0.58f,
+                                stiffness = Spring.StiffnessMediumLow,
+                            ),
+                        )
+                    }
+                },
+            )
+        }
 
         Box(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(
-                        Color.Black.copy(alpha = (if (isDark) 0.44f else 0.22f) * progress.value),
+                        Color.Black.copy(
+                            alpha = (if (isDark) 0.45f else 0.22f) * backdropProgress.value * (1f - dragFraction),
+                        ),
                     )
                     .clickable(
                         interactionSource = noOpInteraction,
                         indication = null,
-                        onClick = onDismissRequest,
+                        onClick = ::animateDismiss,
                     ),
             )
 
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .widthIn(max = 640.dp)
+                    .widthIn(max = 560.dp)
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .navigationBarsPadding()
@@ -503,9 +606,12 @@ fun AppGlassBottomSheetOverlay(
                     .padding(horizontal = 8.dp, vertical = 8.dp)
                     .then(modifier)
                     .graphicsLayer {
-                        alpha = progress.value
-                        translationY = ((1f - progress.value) * 160f) + dragOffset.value
-                    },
+                        transformOrigin = TransformOrigin(0.5f, 1f)
+                        translationY = offsetY.value
+                        scaleY = enterScale.value + stretchFactor
+                        scaleX = enterScale.value - (stretchFactor * 0.55f)
+                    }
+                    .then(verticalDragModifier),
             ) {
                 Box(
                     modifier = Modifier
@@ -525,30 +631,7 @@ fun AppGlassBottomSheetOverlay(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(28.dp)
-                            .draggable(
-                                orientation = Orientation.Vertical,
-                                state = rememberDraggableState { delta ->
-                                    scope.launch {
-                                        dragOffset.snapTo((dragOffset.value + delta).coerceAtLeast(0f))
-                                    }
-                                },
-                                onDragStopped = { velocity ->
-                                    if (dragOffset.value > dismissThresholdPx || velocity > 1200f) {
-                                        onDismissRequest()
-                                    } else {
-                                        scope.launch {
-                                            dragOffset.animateTo(
-                                                targetValue = 0f,
-                                                animationSpec = spring(
-                                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                                    stiffness = 420f,
-                                                ),
-                                            )
-                                        }
-                                    }
-                                },
-                            ),
+                            .height(28.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Box(

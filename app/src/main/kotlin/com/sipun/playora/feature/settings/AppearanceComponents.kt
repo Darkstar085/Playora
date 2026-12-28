@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,19 +21,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -46,11 +47,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sipun.playora.R
 import com.sipun.playora.core.model.ThemeConfig
-import com.sipun.playora.core.ui.components.AppDialog
 import com.sipun.playora.core.ui.components.PreferenceSectionCard
+import com.sipun.playora.core.ui.theme.AppGlassBottomSheetOverlay
 import com.sipun.playora.core.ui.theme.LocalLiquidGlassEnabled
 import com.sipun.playora.core.ui.theme.appGlassSurface
 
@@ -103,151 +107,334 @@ internal fun AppearanceRow(
     }
 }
 
+private val DiagonalSplitShape = GenericShape { size, _ ->
+    moveTo(0f, 0f)
+    lineTo(size.width, 0f)
+    lineTo(0f, size.height)
+    close()
+}
+
 @Composable
 internal fun ThemeSelectionDialog(
     themeConfig: ThemeConfig,
     onSelect: (ThemeConfig) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AppDialog(
+    val primary = MaterialTheme.colorScheme.primary
+    AppGlassBottomSheetOverlay(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
-        title = {
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(top = 6.dp, bottom = 20.dp),
+        ) {
             Text(
                 text = stringResource(R.string.theme),
-                style = MaterialTheme.typography.headlineSmall,
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
-        },
-        content = {
-            Column(
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.theme_choose_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ThemePreviewOptionCard(
+                    label = stringResource(R.string.theme_device_default),
+                    config = ThemeConfig.SYSTEM,
+                    selected = themeConfig == ThemeConfig.SYSTEM,
+                    onClick = { onSelect(ThemeConfig.SYSTEM) },
+                    modifier = Modifier.weight(1f),
+                )
+                ThemePreviewOptionCard(
+                    label = stringResource(R.string.theme_light),
+                    config = ThemeConfig.OFF,
+                    selected = themeConfig == ThemeConfig.OFF,
+                    onClick = { onSelect(ThemeConfig.OFF) },
+                    modifier = Modifier.weight(1f),
+                )
+                ThemePreviewOptionCard(
+                    label = stringResource(R.string.theme_dark),
+                    config = ThemeConfig.ON,
+                    selected = themeConfig == ThemeConfig.ON,
+                    onClick = { onSelect(ThemeConfig.ON) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(22.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .clip(CircleShape)
+                    .background(primary.copy(alpha = 0.18f), CircleShape)
+                    .border(0.85.dp, primary.copy(alpha = 0.28f), CircleShape)
+                    .clickable(onClick = onDismiss),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = stringResource(R.string.theme_choose_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-                ThemeOptionCard(
-                    title = stringResource(R.string.theme_device_default),
-                    icon = Icons.Default.BrightnessAuto,
-                    description = stringResource(R.string.theme_device_default_desc),
-                    selected = themeConfig == ThemeConfig.SYSTEM,
-                    onClick = {
-                        onSelect(ThemeConfig.SYSTEM)
-                        onDismiss()
-                    },
-                )
-                ThemeOptionCard(
-                    title = stringResource(R.string.theme_light),
-                    icon = Icons.Default.LightMode,
-                    description = stringResource(R.string.theme_light_desc),
-                    selected = themeConfig == ThemeConfig.OFF,
-                    onClick = {
-                        onSelect(ThemeConfig.OFF)
-                        onDismiss()
-                    },
-                )
-                ThemeOptionCard(
-                    title = stringResource(R.string.theme_dark),
-                    icon = Icons.Default.DarkMode,
-                    description = stringResource(R.string.theme_dark_desc),
-                    selected = themeConfig == ThemeConfig.ON,
-                    onClick = {
-                        onSelect(ThemeConfig.ON)
-                        onDismiss()
-                    },
+                    text = stringResource(R.string.done),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = primary,
                 )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-    )
+        }
+    }
 }
 
 @Composable
-internal fun ThemeOptionCard(
-    title: String,
-    icon: ImageVector,
-    description: String,
+private fun ThemePreviewOptionCard(
+    label: String,
+    config: ThemeConfig,
     selected: Boolean,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-        } else {
-            Color.Transparent
-        },
-        border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-            },
-        ),
+    val outerShape = RoundedCornerShape(19.dp)
+    val innerShape = RoundedCornerShape(14.dp)
+    val primary = MaterialTheme.colorScheme.primary
+    val outerBorderColor = if (selected) {
+        primary
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+    }
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .padding(bottom = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.72f)
+                .clip(outerShape)
+                .background(
+                    if (selected) primary.copy(alpha = 0.14f) else Color.Transparent,
+                    outerShape,
+                )
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = outerBorderColor,
+                    shape = outerShape,
+                )
+                .padding(3.dp),
         ) {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceVariant
-                },
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(innerShape)
+                    .border(
+                        width = 0.5.dp,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (selected) 0.10f else 0.06f),
+                        shape = innerShape,
+                    ),
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                when (config) {
+                    ThemeConfig.SYSTEM -> {
+                        ThemeMiniUiLayer(
+                            isDark = true,
+                            accent = primary,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        ThemeMiniUiLayer(
+                            isDark = false,
+                            accent = primary,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(DiagonalSplitShape),
+                        )
+                    }
+                    ThemeConfig.OFF -> {
+                        ThemeMiniUiLayer(
+                            isDark = false,
+                            accent = primary,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    ThemeConfig.ON -> {
+                        ThemeMiniUiLayer(
+                            isDark = true,
+                            accent = primary,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(5.dp)
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(primary, CircleShape)
+                        .border(1.5.dp, Color.White.copy(alpha = 0.92f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Icon(
-                        imageVector = icon,
+                        imageVector = Icons.Default.Check,
                         contentDescription = null,
                         tint = Color.White,
+                        modifier = Modifier.size(13.dp),
                     )
                 }
             }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 14.dp),
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = if (selected) {
+                primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun ThemeMiniUiLayer(
+    isDark: Boolean,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    val bg = if (isDark) Color(0xFF0E1217) else Color(0xFFF6F8FB)
+    val surface = if (isDark) Color(0xFF1A2029) else Color(0xFFFFFFFF)
+    val thumbBg = if (isDark) Color(0xFF232B36) else Color(0xFFE6ECF3)
+    val barPrimary = if (isDark) Color(0xFF5D6A7B) else Color(0xFF8A97A8)
+    val barSecondary = if (isDark) Color(0xFF343D49) else Color(0xFFCBD4DF)
+    val hairline = if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.05f)
+
+    Box(modifier = modifier.background(bg)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 7.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    text = title,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMedium,
+                Box(
+                    modifier = Modifier
+                        .width(28.dp)
+                        .height(7.dp)
+                        .clip(CircleShape)
+                        .background(surface)
+                        .border(0.5.dp, hairline, CircleShape),
                 )
-                Text(
-                    text = description,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 3.dp),
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    repeat(2) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(surface)
+                                .border(0.5.dp, hairline, CircleShape),
+                        )
+                    }
+                }
             }
-            if (selected) {
-                Surface(
-                    modifier = Modifier.size(26.dp),
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primary,
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(thumbBg)
+                    .border(0.5.dp, hairline, RoundedCornerShape(8.dp)),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(accent.copy(alpha = if (isDark) 0.90f else 0.92f)),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(17.dp),
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(horizontal = 5.dp, vertical = 5.dp)
+                        .height(2.5.dp)
+                        .clip(CircleShape)
+                        .background(if (isDark) Color.White.copy(alpha = 0.22f) else Color.Black.copy(alpha = 0.12f)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.58f)
+                            .height(2.5.dp)
+                            .clip(CircleShape)
+                            .background(accent),
+                    )
+                }
+            }
+
+            repeat(2) { rowIdx ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(surface)
+                        .border(0.5.dp, hairline, RoundedCornerShape(7.dp))
+                        .padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 18.dp, height = 13.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(thumbBg),
+                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.5.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(if (rowIdx == 0) 0.82f else 0.64f)
+                                .height(3.5.dp)
+                                .clip(CircleShape)
+                                .background(barPrimary),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(if (rowIdx == 0) 0.48f else 0.40f)
+                                .height(2.5.dp)
+                                .clip(CircleShape)
+                                .background(barSecondary),
                         )
                     }
                 }

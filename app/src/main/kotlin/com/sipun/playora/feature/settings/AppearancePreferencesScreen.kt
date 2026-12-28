@@ -143,6 +143,22 @@ private fun AppearancePreferencesScreenContent(
                             )
 
                             AppearanceRow(
+                                icon = Icons.Rounded.BlurOn,
+                                title = stringResource(R.string.liquid_glass),
+                                subtitle = stringResource(R.string.liquid_glass_desc),
+                                trailing = {
+                                    AppSwitch(
+                                        checked = preferences.useLiquidGlass,
+                                        onCheckedChange = {
+                                            onAction(
+                                                AppearancePreferencesEvent.SetLiquidGlass(it),
+                                            )
+                                        },
+                                    )
+                                },
+                            )
+
+                            AppearanceRow(
                                 icon = Icons.Default.Palette,
                                 title = stringResource(R.string.dynamic_color),
                                 subtitle = stringResource(R.string.dynamic_color_desc),
@@ -166,22 +182,6 @@ private fun AppearancePreferencesScreenContent(
                                     onColorChange = { onAction(AppearancePreferencesEvent.SetCustomColor(it)) },
                                 )
                             }
-
-                            AppearanceRow(
-                                icon = Icons.Rounded.BlurOn,
-                                title = stringResource(R.string.liquid_glass),
-                                subtitle = stringResource(R.string.liquid_glass_desc),
-                                trailing = {
-                                    AppSwitch(
-                                        checked = preferences.useLiquidGlass,
-                                        onCheckedChange = {
-                                            onAction(
-                                                AppearancePreferencesEvent.SetLiquidGlass(it),
-                                            )
-                                        },
-                                    )
-                                },
-                            )
 
                             Spacer(modifier = Modifier.height(6.dp))
                         }
