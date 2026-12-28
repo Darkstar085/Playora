@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -64,6 +65,7 @@ import com.sipun.playora.core.ui.components.AppBackButton
 import com.sipun.playora.core.ui.components.AppTopAppBar
 import com.sipun.playora.core.ui.designsystem.AppIcons
 import com.sipun.playora.core.ui.theme.AppGlassBackdropBox
+import com.sipun.playora.core.ui.theme.AppGlassBottomSheetOverlay
 import com.sipun.playora.core.ui.theme.ConcentricGlassPill
 import com.sipun.playora.core.ui.theme.LocalAccentBrush
 import com.sipun.playora.core.ui.theme.LocalAccentColor
@@ -77,9 +79,10 @@ import io.github.itshedimisawi.vitro.rememberGlassBackdrop
 import kotlinx.coroutines.launch
 
 private const val REPOSITORY_URL = "https://github.com/Darkstar085/playora"
-private const val LICENSE_URL = "$REPOSITORY_URL/blob/main/LICENSE"
 private const val CONTACT_URL = "https://t.me/Darkstar085"
-private const val SUPPORT_URL = "upi://pay?pa=darkstar085@upi&pn=Playora&cu=INR"
+private const val SUPPORT_UPI_URL = "upi://pay?pa=darkstar085@upi&pn=Playora&cu=INR"
+private const val SUPPORT_PAYPAL_URL = "https://paypal.me/Sipun"
+private const val SUPPORT_KOFI_URL = "https://ko-fi.com/darkstar085"
 
 data class AboutOutput(val navigateUp: () -> Unit)
 
@@ -97,6 +100,8 @@ internal fun AboutScreenContent(navigateUp: () -> Unit) {
     val accent = LocalAccentColor.current
     val scope = rememberCoroutineScope()
     var isChecking by remember { mutableStateOf(false) }
+    var showSupportSheet by remember { mutableStateOf(false) }
+    var showLicenseSheet by remember { mutableStateOf(false) }
     var updateFlowState by remember { mutableStateOf<UpdateFlowState?>(null) }
     var downloadJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val liquidGlassEnabled = LocalLiquidGlassEnabled.current
@@ -310,75 +315,84 @@ internal fun AboutScreenContent(navigateUp: () -> Unit) {
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(start = 4.dp, top = 2.dp),
                         )
-                        AboutLinkCard(
-                            icon = ImageVector.vectorResource(R.drawable.ic_github),
-                            title = stringResource(R.string.about_source),
-                            description = stringResource(R.string.about_source_description),
-                            onClick = { openExternalUri(context, REPOSITORY_URL) },
-                        )
-                        AboutLinkCard(
-                            icon = AppIcons.BugReport,
-                            title = stringResource(R.string.about_contact),
-                            description = stringResource(R.string.about_contact_description),
-                            onClick = { openExternalUri(context, CONTACT_URL) },
-                        )
-                        AboutLinkCard(
-                            icon = AppIcons.Favorite,
-                            title = stringResource(R.string.about_support),
-                            description = stringResource(R.string.about_support_description),
-                            onClick = { openExternalUri(context, SUPPORT_URL) },
-                        )
-                        val licenseShape = RoundedCornerShape(22.dp)
-                        Row(
+                        val groupShape = RoundedCornerShape(24.dp)
+                        val dividerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.09f else 0.08f)
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(licenseShape)
+                                .clip(groupShape)
                                 .then(
                                     if (liquidGlassEnabled) {
                                         Modifier
-                                            .background(cardTint, licenseShape)
-                                            .border(0.85.dp, cardBorderBrush, licenseShape)
+                                            .background(cardTint, groupShape)
+                                            .border(0.85.dp, cardBorderBrush, groupShape)
                                     } else {
                                         Modifier
-                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, licenseShape)
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, groupShape)
                                             .border(
                                                 0.85.dp,
                                                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                                                licenseShape,
+                                                groupShape,
                                             )
                                     },
-                                )
-                                .clickable { openExternalUri(context, LICENSE_URL) }
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                                ),
                         ) {
-                            AboutIconTile(icon = AppIcons.Info)
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.license),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
+                            AboutLinkRow(
+                                icon = ImageVector.vectorResource(R.drawable.ic_github),
+                                title = stringResource(R.string.about_source),
+                                description = stringResource(R.string.about_source_description),
+                                onClick = { openExternalUri(context, REPOSITORY_URL) },
+                            )
+                            AboutRowDivider(dividerColor)
+                            AboutLinkRow(
+                                icon = AppIcons.BugReport,
+                                title = stringResource(R.string.about_contact),
+                                description = stringResource(R.string.about_contact_description),
+                                onClick = { openExternalUri(context, CONTACT_URL) },
+                            )
+                            AboutRowDivider(dividerColor)
+                            AboutLinkRow(
+                                icon = AppIcons.Favorite,
+                                title = stringResource(R.string.about_support),
+                                description = stringResource(R.string.about_support_description),
+                                onClick = { showSupportSheet = true },
+                            )
+                            AboutRowDivider(dividerColor)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showLicenseSheet = true }
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                AboutIconTile(icon = AppIcons.Info)
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.license),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.about_license_description),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Box(
+                                    Modifier
+                                        .width(1.dp)
+                                        .height(34.dp)
+                                        .background(dividerColor),
                                 )
+                                Spacer(Modifier.width(14.dp))
                                 Text(
-                                    text = stringResource(R.string.about_license_description),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    text = stringResource(R.string.about_copyright),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    textAlign = TextAlign.End,
                                 )
                             }
-                            Spacer(Modifier.width(12.dp))
-                            Box(
-                                Modifier
-                                    .width(1.dp)
-                                    .height(34.dp)
-                                    .background(MaterialTheme.colorScheme.outlineVariant),
-                            )
-                            Spacer(Modifier.width(14.dp))
-                            Text(
-                                text = stringResource(R.string.about_copyright),
-                                style = MaterialTheme.typography.bodyMedium,
-                                textAlign = TextAlign.End,
-                            )
                         }
                         val heartComposition by rememberLottieComposition(
                             LottieCompositionSpec.RawRes(R.raw.love),
@@ -411,6 +425,20 @@ internal fun AboutScreenContent(navigateUp: () -> Unit) {
                         }
                     }
                 }
+            }
+
+            if (showSupportSheet) {
+                SupportOptionsSheet(
+                    onDismiss = { showSupportSheet = false },
+                    onSelectUrl = { url ->
+                        showSupportSheet = false
+                        openExternalUri(context, url)
+                    },
+                )
+            }
+
+            if (showLicenseSheet) {
+                LicenseSheet(onDismiss = { showLicenseSheet = false })
             }
 
             updateFlowState?.let { flowState ->
@@ -471,35 +499,160 @@ internal fun AboutScreenContent(navigateUp: () -> Unit) {
 }
 
 @Composable
-private fun AboutLinkCard(
+private fun SupportOptionsSheet(
+    onDismiss: () -> Unit,
+    onSelectUrl: (String) -> Unit,
+) {
+    val isDark = LocalGlassDarkTheme.current ?: isSystemInDarkTheme()
+    val cardShape = RoundedCornerShape(20.dp)
+    val dividerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.09f else 0.08f)
+
+    AppGlassBottomSheetOverlay(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(top = 6.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.about_support),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(cardShape)
+                    .background(
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.07f else 0.05f),
+                        cardShape,
+                    )
+                    .border(
+                        0.85.dp,
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.12f else 0.08f),
+                        cardShape,
+                    ),
+            ) {
+                AboutLinkRow(
+                    icon = ImageVector.vectorResource(R.drawable.ic_upi),
+                    title = stringResource(R.string.support_upi),
+                    description = stringResource(R.string.support_upi_detail),
+                    onClick = { onSelectUrl(SUPPORT_UPI_URL) },
+                )
+                AboutRowDivider(dividerColor)
+                AboutLinkRow(
+                    icon = ImageVector.vectorResource(R.drawable.ic_paypal),
+                    title = stringResource(R.string.support_paypal),
+                    description = stringResource(R.string.support_paypal_detail),
+                    onClick = { onSelectUrl(SUPPORT_PAYPAL_URL) },
+                )
+                AboutRowDivider(dividerColor)
+                AboutLinkRow(
+                    icon = ImageVector.vectorResource(R.drawable.ic_kofi),
+                    title = stringResource(R.string.support_kofi),
+                    description = stringResource(R.string.support_kofi_detail),
+                    onClick = { onSelectUrl(SUPPORT_KOFI_URL) },
+                )
+            }
+            SheetCloseButton(onClick = onDismiss)
+        }
+    }
+}
+
+@Composable
+private fun LicenseSheet(onDismiss: () -> Unit) {
+    val isDark = LocalGlassDarkTheme.current ?: isSystemInDarkTheme()
+    val cardShape = RoundedCornerShape(20.dp)
+
+    AppGlassBottomSheetOverlay(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(top = 6.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.license),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 380.dp)
+                    .clip(cardShape)
+                    .background(
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.07f else 0.05f),
+                        cardShape,
+                    )
+                    .border(
+                        0.85.dp,
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.12f else 0.08f),
+                        cardShape,
+                    )
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.license_full_text),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            SheetCloseButton(onClick = onDismiss)
+        }
+    }
+}
+
+@Composable
+private fun SheetCloseButton(onClick: () -> Unit) {
+    val primary = MaterialTheme.colorScheme.primary
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(CircleShape)
+            .background(primary.copy(alpha = 0.14f), CircleShape)
+            .border(0.85.dp, primary.copy(alpha = 0.24f), CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.close),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = primary,
+        )
+    }
+}
+
+@Composable
+private fun AboutRowDivider(color: Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 72.dp, end = 14.dp)
+            .height(0.75.dp)
+            .background(color),
+    )
+}
+
+@Composable
+private fun AboutLinkRow(
     icon: ImageVector,
     title: String,
     description: String,
     onClick: () -> Unit,
 ) {
-    val liquidGlassEnabled = LocalLiquidGlassEnabled.current
-    val shape = RoundedCornerShape(22.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .then(
-                if (liquidGlassEnabled) {
-                    Modifier
-                        .background(rememberGlassCardTint(), shape)
-                        .border(0.85.dp, rememberGlassCardBorderBrush(), shape)
-                } else {
-                    Modifier
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
-                        .border(
-                            0.85.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                            shape,
-                        )
-                },
-            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AboutIconTile(icon = icon)
