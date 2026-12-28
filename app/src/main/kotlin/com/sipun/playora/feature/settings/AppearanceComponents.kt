@@ -448,22 +448,18 @@ internal fun CustomColorSelector(
     color: Color,
     onColorChange: (Int) -> Unit,
 ) {
-    val presetColors = listOf(
-        Color(0xFF2196F3),
-        Color(0xFFE92B2B),
-        Color(0xFFE57373),
-        Color(0xFF26A69A),
-        Color(0xFF66BB6A),
-        Color(0xFF9CCC65),
-        Color(0xFFFFB74D),
-        Color(0xFFFF7043),
-        Color(0xFFAB47BC),
-        Color(0xFF7E57C2),
-        Color(0xFF5C6BC0),
-        Color(0xFF26C6DA),
-        Color(0xFF8BC34A),
-        Color(0xFFFFA726),
-    )
+    val presetColors = remember {
+        listOf(
+            Color(0xFF2196F3),
+            Color(0xFF5E5CE6),
+            Color(0xFFAF52DE),
+            Color(0xFFFF375F),
+            Color(0xFFFF6B4A),
+            Color(0xFFFF9F0A),
+            Color(0xFF30D158),
+            Color(0xFF40C8E0),
+        )
+    }
 
     val hsv = remember(color) {
         FloatArray(3).also { android.graphics.Color.colorToHSV(color.toArgb(), it) }
@@ -473,38 +469,92 @@ internal fun CustomColorSelector(
     val hueColors = remember {
         (0..360 step 30).map { Color.hsv(it.toFloat(), 0.78f, 0.92f) }
     }
+    val hexLabel = remember(color) {
+        String.format("#%06X", 0xFFFFFF and color.toArgb())
+    }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        Text(
-            text = stringResource(R.string.custom_colour),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            text = stringResource(R.string.custom_colour_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.custom_colour),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.custom_colour_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(color.copy(alpha = 0.14f), CircleShape)
+                    .border(0.85.dp, color.copy(alpha = 0.30f), CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(color, CircleShape)
+                        .border(0.5.dp, Color.White.copy(alpha = 0.45f), CircleShape),
+                )
+                Text(
+                    text = hexLabel,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                    color = color,
+                )
+            }
+        }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(top = 12.dp),
+                .padding(top = 14.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             presetColors.forEach { preset ->
                 val isSelected = color.toArgb() == preset.toArgb()
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(42.dp)
                         .clip(CircleShape)
-                        .background(preset)
+                        .then(
+                            if (isSelected) {
+                                Modifier
+                                    .background(preset.copy(alpha = 0.14f), CircleShape)
+                                    .border(2.dp, preset, CircleShape)
+                                    .padding(4.dp)
+                            } else {
+                                Modifier.padding(4.dp)
+                            },
+                        )
+                        .clip(CircleShape)
+                        .background(preset, CircleShape)
+                        .border(
+                            width = 0.85.dp,
+                            color = if (isSelected) {
+                                Color.White.copy(alpha = 0.35f)
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
+                            },
+                            shape = CircleShape,
+                        )
                         .clickable {
                             val presetHsv = FloatArray(3)
                             android.graphics.Color.colorToHSV(preset.toArgb(), presetHsv)
@@ -518,7 +568,7 @@ internal fun CustomColorSelector(
                             imageVector = Icons.Default.Check,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
@@ -535,9 +585,14 @@ internal fun CustomColorSelector(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(12.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Brush.horizontalGradient(hueColors)),
+                    .height(14.dp)
+                    .clip(CircleShape)
+                    .background(Brush.horizontalGradient(hueColors), CircleShape)
+                    .border(
+                        0.75.dp,
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+                        CircleShape,
+                    ),
             )
             val sliderState = rememberSliderState(value = hue, trackRange = 0f..360f)
             SideEffect { sliderState.value = hue }
@@ -557,43 +612,30 @@ internal fun CustomColorSelector(
                     inactiveTickColor = Color.Transparent,
                 ),
                 thumb = {
-                    if (LocalLiquidGlassEnabled.current) {
-                        val thumbInteraction = remember { MutableInteractionSource() }
-                        Box(
-                            modifier = Modifier
-                                .width(12.dp)
-                                .height(32.dp)
-                                .appGlassSurface(
-                                    shape = CircleShape,
-                                    clear = true,
-                                    tint = Color.White.copy(alpha = 0.65f),
-                                    interactive = true,
-                                    interactionSource = thumbInteraction,
-                                    fallbackBackground = Color.White,
-                                    fallbackBorder = BorderStroke(
-                                        0.75.dp,
-                                        Color.Black.copy(alpha = 0.25f),
-                                    ),
-                                )
-                                .border(
-                                    0.75.dp,
-                                    Color.White.copy(alpha = 0.80f),
-                                    CircleShape,
-                                ),
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .width(6.dp)
-                                .height(34.dp)
-                                .background(Color.White, RoundedCornerShape(50))
-                                .border(
-                                    0.5.dp,
-                                    Color.Black.copy(alpha = 0.3f),
-                                    RoundedCornerShape(50),
-                                ),
-                        )
-                    }
+                    val thumbInteraction = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .then(
+                                if (LocalLiquidGlassEnabled.current) {
+                                    Modifier.appGlassSurface(
+                                        shape = CircleShape,
+                                        clear = true,
+                                        tint = Color.White.copy(alpha = 0.78f),
+                                        interactive = true,
+                                        interactionSource = thumbInteraction,
+                                        fallbackBackground = Color.White,
+                                    )
+                                } else {
+                                    Modifier.background(Color.White, CircleShape)
+                                },
+                            )
+                            .border(2.5.dp, Color.White, CircleShape)
+                            .padding(4.dp)
+                            .clip(CircleShape)
+                            .background(color, CircleShape),
+                    )
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
