@@ -116,6 +116,8 @@ class PrivacyViewModel(
                 }
             }
 
+            is PrivacyAction.LockVault -> lockPrivacy()
+
             is PrivacyAction.CompleteBiometricSetup -> completeBiometricSetup(action.enabled)
 
             is PrivacyAction.SetBiometricEnabled -> setBiometricEnabled(action.enabled)
@@ -324,6 +326,23 @@ class PrivacyViewModel(
         }
     }
 
+    private fun lockPrivacy() {
+        val current = stateInternal.value.stage
+        if (current != PrivacyStage.UNLOCKED && current != PrivacyStage.VERIFY_CURRENT_PIN) return
+        hiddenVideosJob?.cancel()
+        hiddenVideosJob = null
+        stateInternal.update {
+            it.copy(
+                stage = PrivacyStage.LOCKED,
+                hiddenVideos = emptyList(),
+                mediaInfo = null,
+                pendingPin = null,
+                pinErrorCount = 0,
+                isChangingPin = false,
+            )
+        }
+    }
+
     private fun unlockPrivacy() {
         stateInternal.update {
             it.copy(
@@ -435,6 +454,7 @@ sealed interface PrivacyAction {
     data class SubmitPinConfirmation(val pin: String) : PrivacyAction
     data class SubmitUnlockPin(val pin: String) : PrivacyAction
     data object BiometricAuthenticated : PrivacyAction
+    data object LockVault : PrivacyAction
     data class CompleteBiometricSetup(val enabled: Boolean) : PrivacyAction
     data class SetBiometricEnabled(val enabled: Boolean) : PrivacyAction
     data class PlayVideo(val video: Video) : PrivacyAction

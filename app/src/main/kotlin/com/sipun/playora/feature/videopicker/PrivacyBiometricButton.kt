@@ -35,7 +35,7 @@ internal fun PrivacyBiometricButton(onAuthenticated: () -> Unit, modifier: Modif
     if (showPrompt) {
         PrivacyBiometricPrompt(
             title = stringResource(R.string.open_privacy),
-            negativeButtonText = stringResource(R.string.use_privacy_pin),
+            negativeButtonText = stringResource(R.string.cancel),
             onResult = { authenticated ->
                 showPrompt = false
                 if (authenticated) onAuthenticated()
