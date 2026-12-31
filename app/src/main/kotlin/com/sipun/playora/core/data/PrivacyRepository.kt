@@ -350,13 +350,17 @@ class LocalPrivacyRepository(
             ).build()
         }.getOrNull()
 
-        MediaInfo(
-            video = video.copy(format = mediaInfo?.format),
-            videoStream = mediaInfo?.videoStream?.toVideoStreamInfo(),
-            audioStreams = mediaInfo?.audioStreams?.map { it.toAudioStreamInfo() } ?: emptyList(),
-            subtitleStreams =
-                mediaInfo?.subtitleStreams?.map { it.toSubtitleStreamInfo() } ?: emptyList(),
-        ).also { mediaInfo?.release() }
+        try {
+            MediaInfo(
+                video = video.copy(format = mediaInfo?.format),
+                videoStream = mediaInfo?.videoStream?.toVideoStreamInfo(),
+                audioStreams = mediaInfo?.audioStreams?.map { it.toAudioStreamInfo() } ?: emptyList(),
+                subtitleStreams =
+                    mediaInfo?.subtitleStreams?.map { it.toSubtitleStreamInfo() } ?: emptyList(),
+            )
+        } finally {
+            mediaInfo?.release()
+        }
     }
 
     private suspend fun entitiesFor(videos: List<Video>): List<HiddenVideoEntity> {

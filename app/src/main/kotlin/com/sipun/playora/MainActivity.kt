@@ -199,7 +199,7 @@ class MainActivity : FragmentActivity() {
 
                         val navigationDecorator = remember {
                             NavEntryDecorator<NavKey> { entry ->
-                                Box(navigationTransitionModifier(entry)) {
+                                Box(Modifier.navigationTransitionModifier(entry)) {
                                     entry.Content()
                                 }
                             }

@@ -14,6 +14,7 @@ import android.provider.OpenableColumns
 import android.util.Log
 import androidx.core.net.toUri
 import androidx.core.text.isDigitsOnly
+import com.sipun.playora.core.common.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -25,7 +26,8 @@ import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicInteger
 
-val VIDEO_COLLECTION_URI: Uri = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+val VIDEO_COLLECTION_URI: Uri
+    get() = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
 
 fun Context.getPath(uri: Uri): String? {
     if (DocumentsContract.isDocumentUri(
@@ -39,7 +41,7 @@ fun Context.getPath(uri: Uri): String? {
                 val split = docId
                     .split(":".toRegex())
                     .dropLastWhile { it.isEmpty() }
-                    .toTypedArray()
+                if (split.size < 2) return null
                 val type = split[0]
                 if ("primary".equals(
                         other = type,
@@ -73,7 +75,7 @@ fun Context.getPath(uri: Uri): String? {
             uri.isMediaDocument -> {
                 val docId = DocumentsContract.getDocumentId(uri)
                 val split = docId.split(":".toRegex()).dropLastWhile { it.isEmpty() }
-                    .toTypedArray()
+                if (split.size < 2) return null
                 val type = split[0]
                 var contentUri: Uri? = null
                 when (type) {
@@ -164,7 +166,7 @@ fun Context.getFilenameFromUri(uri: Uri): String = if (ContentResolver.SCHEME_FI
         ignoreCase = true,
     )
 ) {
-    File(uri.toString()).name
+    uri.path?.let { File(it).name } ?: ""
 } else {
     getFilenameFromContentUri(uri = uri) ?: uri.lastPathSegment ?: ""
 }
@@ -239,12 +241,14 @@ suspend fun Context.scanPaths(paths: List<String>): Boolean =
                     "ScanPath",
                     "scanPaths: path=$path, uri=$uri",
                 )
-                if (remaining.decrementAndGet() == 0) {
+                if (remaining.decrementAndGet() == 0 && continuation.isActive) {
                     continuation.resumeWith(Result.success(value = true))
                 }
             }
         } catch (e: Exception) {
-            continuation.resumeWith(Result.failure(exception = e))
+            if (continuation.isActive) {
+                continuation.resumeWith(Result.failure(exception = e))
+            }
         }
     }
 
@@ -280,7 +284,7 @@ suspend fun Context.convertToUTF8(uri: Uri, charset: Charset? = null): Uri =
                 )
             }
         } catch (exception: Exception) {
-            exception.printStackTrace()
+            Logger.logError("Context", "Failed to convert subtitle to UTF-8: ${exception.stackTraceToString()}")
             uri
         }
     }
@@ -308,7 +312,7 @@ private fun detectCharsetFromStream(inputStream: InputStream): Charset {
             handleData(
                 data,
                 0,
-                data.size,
+                bytesRead,
             )
             dataEnd()
             Charset.forName(detectedCharset ?: StandardCharsets.UTF_8.name())
@@ -316,8 +320,14 @@ private fun detectCharsetFromStream(inputStream: InputStream): Charset {
     }
 }
 
+internal fun sanitizeSubtitleCacheFileName(rawName: String): String = rawName
+    .substringAfterLast('/')
+    .substringAfterLast('\\')
+    .takeIf { it.isNotBlank() && it != "." && it != ".." }
+    ?: "subtitle.srt"
+
 private fun Context.convertLocalUriToUTF8(uri: Uri, sourceCharset: Charset): Uri {
-    val fileName = getFilenameFromUri(uri = uri)
+    val fileName = sanitizeSubtitleCacheFileName(getFilenameFromUri(uri = uri))
     val file = File(
         subtitleCacheDir,
         fileName,
@@ -354,7 +364,7 @@ suspend fun ContentResolver.updateMedia(uri: Uri, contentValues: ContentValues):
                 null,
             ) > 0
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.logError("ContentResolver", "Failed to update media $uri: ${e.stackTraceToString()}")
             false
         }
     }
@@ -367,7 +377,7 @@ suspend fun ContentResolver.deleteMedia(uri: Uri): Boolean = withContext(Dispatc
             null,
         ) > 0
     } catch (e: Exception) {
-        e.printStackTrace()
+        Logger.logError("ContentResolver", "Failed to delete media $uri: ${e.stackTraceToString()}")
         false
     }
 }

@@ -25,7 +25,6 @@ import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
-import com.sipun.playora.core.ui.components.thenIf
 
 private const val PUSH_DURATION_MILLIS = 320
 private const val POP_DURATION_MILLIS = 360
@@ -82,11 +81,11 @@ internal fun navigationTransition(
 }
 
 @Composable
-internal fun navigationTransitionModifier(entry: NavEntry<NavKey>): Modifier {
+internal fun Modifier.navigationTransitionModifier(entry: NavEntry<NavKey>): Modifier {
     val visibility = LocalNavAnimatedContentScope.current.transition
 
     @Suppress("UNCHECKED_CAST")
-    val scenes = visibility.parentTransition as? Transition<Scene<NavKey>> ?: return Modifier
+    val scenes = visibility.parentTransition as? Transition<Scene<NavKey>> ?: return this
     val initialState = scenes.currentState
     val targetState = scenes.targetState
     val isPop = initialState.isPoppingTo(targetState)
@@ -102,19 +101,21 @@ internal fun navigationTransitionModifier(entry: NavEntry<NavKey>): Modifier {
     val cornerShape = rememberDisplayCornerShape()
 
     if (initialState == targetState) {
-        return Modifier
+        return this
     }
     val bottomScene = if (isPop) targetState else initialState
     return if (entry.contentKey == bottomScene.entries.lastOrNull()?.contentKey) {
-        Modifier.drawWithContent {
+        drawWithContent {
             drawContent()
             drawRect(
                 color = Color.Black,
                 alpha = scrimAlpha.value,
             )
         }
+    } else if (cornerShape != null) {
+        clip(cornerShape)
     } else {
-        Modifier.thenIf(cornerShape != null) { clip(cornerShape!!) }
+        this
     }
 }
 

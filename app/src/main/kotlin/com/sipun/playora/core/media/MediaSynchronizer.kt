@@ -90,7 +90,7 @@ class LocalMediaSynchronizer(
             try {
                 imageLoader.diskCache?.remove(mediaState.uriString)
             } catch (e: Exception) {
-                e.printStackTrace()
+                Logger.logError("LocalMediaSynchronizer", "Failed to evict thumbnail cache: ${e.message}")
             }
         }
 
@@ -108,7 +108,7 @@ class LocalMediaSynchronizer(
                                 Intent.FLAG_GRANT_READ_URI_PERMISSION,
                             )
                         } catch (e: Exception) {
-                            e.printStackTrace()
+                            Logger.logError("LocalMediaSynchronizer", "Failed to release subtitle URI permission: ${e.message}")
                         }
                     }
                 }

@@ -1,5 +1,6 @@
 package com.sipun.playora.settings.utils
 
+import com.sipun.playora.core.common.Logger
 import java.util.Locale
 
 object LocalesHelper {
@@ -18,7 +19,7 @@ object LocalesHelper {
             }
         }.distinctBy { it.second }.sortedBy { it.first }
     } catch (e: Exception) {
-        e.printStackTrace()
+        Logger.logError("LocalesHelper", "Failed to load locales: ${e.message}")
         listOf()
     }
 

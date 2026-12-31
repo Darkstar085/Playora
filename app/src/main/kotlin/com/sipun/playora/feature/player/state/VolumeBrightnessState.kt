@@ -34,6 +34,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.listen
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
+import com.sipun.playora.core.common.Logger
 import com.sipun.playora.feature.player.PlayerActivity
 import com.sipun.playora.feature.player.extensions.brightnessPercentage
 import com.sipun.playora.feature.player.extensions.currentBrightness
@@ -306,7 +307,7 @@ class VolumeState(
         try {
             player.setLoudnessGain(gain = gainMillibels)
         } catch (e: Exception) {
-            e.printStackTrace()
+            Logger.logError("VolumeBrightnessState", "Failed to apply volume boost: ${e.message}")
         }
     }
 

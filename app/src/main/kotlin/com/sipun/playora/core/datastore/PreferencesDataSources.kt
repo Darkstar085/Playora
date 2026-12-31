@@ -5,6 +5,7 @@ import com.sipun.playora.core.common.Logger
 import com.sipun.playora.core.common.di.DiQualifiers
 import com.sipun.playora.core.model.ApplicationPreferences
 import com.sipun.playora.core.model.PlayerPreferences
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import org.koin.core.annotation.Factory
 import org.koin.core.annotation.Named
@@ -30,6 +31,8 @@ class AppPreferencesDataSource(
     ) {
         try {
             appPreferences.updateData(transform = transform)
+        } catch (e: CancellationException) {
+            throw e
         } catch (ioException: Exception) {
             Logger.logError(
                 tag = TAG,
@@ -53,10 +56,12 @@ class PlayerPreferencesDataSource(
     override suspend fun update(transform: suspend (PlayerPreferences) -> PlayerPreferences) {
         try {
             preferencesDataStore.updateData(transform = transform)
+        } catch (e: CancellationException) {
+            throw e
         } catch (ioException: Exception) {
             Logger.logError(
                 tag = TAG,
-                message = "Failed to update app preferences: $ioException",
+                message = "Failed to update player preferences: $ioException",
             )
         }
     }

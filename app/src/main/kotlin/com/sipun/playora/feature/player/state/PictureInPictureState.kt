@@ -33,6 +33,7 @@ import androidx.core.pip.PictureInPictureDelegate
 import androidx.core.pip.VideoPlaybackPictureInPicture
 import androidx.media3.common.Player
 import androidx.media3.common.listen
+import com.sipun.playora.core.common.Logger
 import com.sipun.playora.core.common.extensions.isPipFeatureSupported
 
 @Composable
@@ -306,7 +307,7 @@ class PictureInPictureState(
                 pictureInPictureParamsCompat = buildPictureInPictureParams(),
             )
         } catch (e: IllegalStateException) {
-            e.printStackTrace()
+            Logger.logError("PictureInPictureState", "Failed to apply PiP params: ${e.message}")
         }
     }
 
