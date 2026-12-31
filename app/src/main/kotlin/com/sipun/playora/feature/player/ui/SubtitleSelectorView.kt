@@ -159,7 +159,7 @@ fun BoxScope.SubtitleSelectorView(
                     Column(
                         modifier = Modifier
                             .then(if (isPortrait) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
-                            .padding(if (isPortrait) 20.dp else 20.dp),
+                            .padding(20.dp),
                         verticalArrangement = Arrangement.spacedBy(if (isPortrait) 14.dp else 12.dp),
                     ) {
                         Row(

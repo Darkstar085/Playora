@@ -32,12 +32,11 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +57,9 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.sipun.playora.R
+import com.sipun.playora.core.ui.components.AppDialog
+import com.sipun.playora.core.ui.theme.ConcentricGlassPill
+import com.sipun.playora.core.ui.theme.ConcentricPillStyle
 import com.sipun.playora.core.ui.theme.AppDarkGlassSheet
 import com.sipun.playora.core.ui.theme.AppGlassSlider
 import com.sipun.playora.core.ui.theme.LocalLiquidGlassEnabled
@@ -90,22 +92,12 @@ fun PlaybackSpeedSelectorView(
     var customSpeedText by remember { mutableStateOf("") }
 
     if (showCustomSpeedDialog) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { showCustomSpeedDialog = false },
-            title = {
-                Text(
-                    text = stringResource(R.string.custom_playback_speed),
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                )
-            },
-            text = {
+            title = { Text(text = stringResource(R.string.custom_playback_speed)) },
+            content = {
                 Column {
-                    Text(
-                        text = stringResource(R.string.enter_speed_range),
-                        color = Color(0xFF9EABB8),
-                        fontSize = 14.sp,
-                    )
+                    Text(text = stringResource(R.string.enter_speed_range))
                     Spacer(modifier = Modifier.height(12.dp))
                     OutlinedTextField(
                         value = customSpeedText,
@@ -116,7 +108,7 @@ fun PlaybackSpeedSelectorView(
                 }
             },
             confirmButton = {
-                TextButton(
+                ConcentricGlassPill(
                     onClick = {
                         val parsed = customSpeedText.toFloatOrNull()
                         if (parsed != null && parsed in 0.25f..8.0f) {
@@ -124,16 +116,31 @@ fun PlaybackSpeedSelectorView(
                         }
                         showCustomSpeedDialog = false
                     },
+                    fillWidth = false,
+                    outerRadius = 22.dp,
+                    style = ConcentricPillStyle.PRIMARY,
+                    modifier = Modifier.height(44.dp),
                 ) {
-                    Text(stringResource(R.string.okay), color = Color(0xFF1B88F5))
+                    Text(
+                        text = stringResource(R.string.okay),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showCustomSpeedDialog = false }) {
-                    Text(stringResource(R.string.cancel), color = Color(0xFF9EABB8))
+                ConcentricGlassPill(
+                    onClick = { showCustomSpeedDialog = false },
+                    fillWidth = false,
+                    outerRadius = 22.dp,
+                    style = ConcentricPillStyle.NEUTRAL,
+                    modifier = Modifier.height(44.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.cancel),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             },
-            containerColor = Color(0xFF1A222C),
         )
     }
 

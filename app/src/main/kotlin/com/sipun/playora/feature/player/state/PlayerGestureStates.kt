@@ -132,13 +132,15 @@ class SeekGestureState(
             player.setIsScrubbingModeEnabled(enabled = true)
         }
 
+        val startPosition = seekStartPosition ?: return
         val position = value.coerceIn(
             minimumValue = 0L,
             maximumValue = duration,
         )
-        val changed = position != pendingSeekPosition
+        val previous = pendingSeekPosition
+        val changed = previous == null || abs(position - previous) >= 150L
         pendingSeekPosition = position
-        seekAmount = position - seekStartPosition!!
+        seekAmount = position - startPosition
         if (changed && player.isCurrentMediaItemSeekable) {
             player.seekTo(position)
         }
@@ -174,7 +176,7 @@ class SeekGestureState(
 
     @OptIn(UnstableApi::class)
     fun onDrag(change: PointerInputChange, dragAmount: Float) {
-        if (seekStartPosition == null) return
+        val startPosition = seekStartPosition ?: return
         val duration = player.duration
         if (duration <= 0 || player.currentPosition < 0) {
             reset()
@@ -185,16 +187,22 @@ class SeekGestureState(
         if (player.currentPosition >= duration && dragAmount > 0) return
 
         val newPosition =
-            seekStartPosition!! + ((change.position.x - seekStartX) * (sensitivity * 100)).toInt()
+            startPosition + ((change.position.x - seekStartX) * (sensitivity * 100)).toInt()
         val position = newPosition.coerceIn(
             minimumValue = 0L,
             maximumValue = duration,
         )
-        seekAmount = position - seekStartPosition!!
-        player.seekTo(position)
+        val previous = pendingSeekPosition
+        pendingSeekPosition = position
+        seekAmount = position - startPosition
+        if (previous == null || abs(position - previous) >= 150L) {
+            player.seekTo(position)
+        }
     }
 
     fun onDragEnd() {
+        val targetPosition = pendingSeekPosition
+        if (targetPosition != null) player.seekTo(targetPosition)
         reset()
     }
 
@@ -296,7 +304,8 @@ class TapGestureState(
 
         when (action) {
             DoubleTapAction.SEEK_BACKWARD -> {
-                player.seekTo(player.currentPosition - seekIncrementMillis)
+                val target = (player.currentPosition - seekIncrementMillis).coerceAtLeast(0L)
+                player.seekTo(target)
                 if (seekMillis > 0L) {
                     seekMillis = 0L
                 }
@@ -305,7 +314,10 @@ class TapGestureState(
             }
 
             DoubleTapAction.SEEK_FORWARD -> {
-                player.seekTo(player.currentPosition + seekIncrementMillis)
+                val duration = player.duration
+                val raw = player.currentPosition + seekIncrementMillis
+                val target = if (duration > 0L) raw.coerceAtMost(duration) else raw
+                player.seekTo(target)
                 if (seekMillis < 0L) {
                     seekMillis = 0L
                 }

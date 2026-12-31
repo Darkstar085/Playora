@@ -2,8 +2,8 @@ package com.sipun.playora.feature.player.ui.controls
 
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -46,7 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.extractor.metadata.Chapter
 import com.sipun.playora.core.ui.theme.LocalLiquidGlassEnabled
-import com.sipun.playora.core.ui.theme.appGlassSurface
 import com.sipun.playora.feature.player.state.currentChapterIndex
 
 @OptIn(
@@ -130,15 +131,20 @@ private fun SimpleSlider(
         targetValue = if (isFocused) 22.dp else 16.dp,
         label = "thumbSize",
     )
-    val glassThumbWidth by animateDpAsState(
-        targetValue = if (isActive) 32.dp else 26.dp,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 480f),
-        label = "glassThumbWidth",
+    val lift by animateFloatAsState(
+        targetValue = if (isActive) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+        label = "scrubberLift",
     )
-    val glassThumbHeight by animateDpAsState(
-        targetValue = if (isActive) 22.dp else 17.dp,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 480f),
-        label = "glassThumbHeight",
+    val handleWidth by animateDpAsState(
+        targetValue = if (isActive) 4.8.dp else 3.dp,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+        label = "scrubberHandleWidth",
+    )
+    val handleHeight by animateDpAsState(
+        targetValue = if (isActive) 28.dp else 18.dp,
+        animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+        label = "scrubberHandleHeight",
     )
 
     val sliderState =
@@ -158,21 +164,24 @@ private fun SimpleSlider(
         thumb = {
             if (useGlass) {
                 Box(
-                    modifier = Modifier
-                        .size(width = glassThumbWidth, height = glassThumbHeight)
-                        .appGlassSurface(
-                            shape = CircleShape,
-                            clear = true,
-                            tint = Color.White.copy(alpha = if (isActive) 0.34f else 0.72f),
-                            dimmed = 0.14f,
-                            forceDark = true,
-                            interactive = true,
-                            interactionSource = interactionSource,
-                            fallbackBackground = Color.White.copy(alpha = 0.88f),
-                            fallbackBorder = BorderStroke(0.75.dp, Color.White.copy(alpha = 0.75f)),
+                    modifier = Modifier.size(28.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (lift > 0.01f) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .background(Color.White.copy(alpha = 0.22f * lift), CircleShape),
                         )
-                        .border(0.75.dp, Color.White.copy(alpha = 0.75f), CircleShape),
-                )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(handleWidth)
+                            .height(handleHeight)
+                            .clip(CircleShape)
+                            .background(Color.White),
+                    )
+                }
             } else {
                 Box(
                     modifier = Modifier

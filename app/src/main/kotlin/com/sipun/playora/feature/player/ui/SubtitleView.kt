@@ -7,7 +7,9 @@ import android.util.TypedValue
 import android.view.View
 import android.view.accessibility.CaptioningManager
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -74,6 +76,11 @@ fun SubtitleView(
         buttonBackground.compositeOver(PlayerButtonBlackAlpha)
     }
 
+    val controlsBottomPadding by animateDpAsState(
+        targetValue = if (configuration.controlsVisible && !isInPictureInPictureMode) 118.dp else 28.dp,
+        label = "subtitleControlsLift",
+    )
+
     AndroidView(
         modifier = (
                 if (cuesState.currentCues?.cues?.any { it.bitmap != null } ==
@@ -85,6 +92,7 @@ fun SubtitleView(
                 }
                 )
             .fillMaxSize()
+            .padding(bottom = controlsBottomPadding)
             .graphicsLayer {
                 translationY =
                     if (isInPictureInPictureMode ||

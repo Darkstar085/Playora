@@ -1,11 +1,16 @@
 ﻿package com.sipun.playora.feature.player.ui
 
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.PlaybackException
+import com.sipun.playora.core.ui.components.AppDialog
+import com.sipun.playora.core.ui.theme.ConcentricGlassPill
+import com.sipun.playora.core.ui.theme.ConcentricPillStyle
 import com.sipun.playora.feature.player.model.DecoderRecoveryState
 import com.sipun.playora.feature.player.model.DecoderRecoveryStatus
 import com.sipun.playora.feature.player.model.DecoderTrackType
@@ -28,12 +33,12 @@ internal fun PlayerErrorDialogs(
         unsupportedMode != null &&
         recoveryTrackType != null
     ) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = {
                 if (recoveryTrackType == DecoderTrackType.VIDEO) onTryDecoderFallback()
             },
             title = { Text(text = stringResource(coreUiR.string.decoder)) },
-            text = {
+            content = {
                 Text(
                     text = stringResource(
                         id = when (recoveryTrackType) {
@@ -48,8 +53,17 @@ internal fun PlayerErrorDialogs(
                 )
             },
             confirmButton = {
-                TextButton(onClick = onTryDecoderFallback) {
-                    Text(text = stringResource(coreUiR.string.okay))
+                ConcentricGlassPill(
+                    onClick = onTryDecoderFallback,
+                    fillWidth = false,
+                    outerRadius = 22.dp,
+                    style = ConcentricPillStyle.PRIMARY,
+                    modifier = Modifier.height(44.dp),
+                ) {
+                    Text(
+                        text = stringResource(coreUiR.string.okay),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
             },
         )
@@ -62,10 +76,10 @@ internal fun PlayerErrorDialogs(
                             playbackError != null
                     )
     if (showPlayerError) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = {},
             title = { Text(text = stringResource(coreUiR.string.error_playing_video)) },
-            text = {
+            content = {
                 Text(
                     text = playbackError?.message
                         ?: stringResource(
@@ -79,13 +93,33 @@ internal fun PlayerErrorDialogs(
             },
             confirmButton = {
                 if (hasNextMediaItem) {
-                    TextButton(onClick = onPlayNextVideo) {
-                        Text(text = stringResource(coreUiR.string.play_next_video))
+                    ConcentricGlassPill(
+                        onClick = onPlayNextVideo,
+                        fillWidth = false,
+                        outerRadius = 22.dp,
+                        style = ConcentricPillStyle.PRIMARY,
+                        modifier = Modifier.height(44.dp),
+                    ) {
+                        Text(
+                            text = stringResource(coreUiR.string.play_next_video),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
                     }
                 }
             },
             dismissButton = {
-                TextButton(onClick = onExit) { Text(text = stringResource(coreUiR.string.exit)) }
+                ConcentricGlassPill(
+                    onClick = onExit,
+                    fillWidth = false,
+                    outerRadius = 22.dp,
+                    style = ConcentricPillStyle.NEUTRAL,
+                    modifier = Modifier.height(44.dp),
+                ) {
+                    Text(
+                        text = stringResource(coreUiR.string.exit),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             },
         )
     }

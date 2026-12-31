@@ -25,9 +25,11 @@ import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSourceBitmapLoader
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -139,6 +141,7 @@ class PlayerService : MediaSessionService() {
     private lateinit var decoderManager: DecoderManager
     private lateinit var trackSelector: DefaultTrackSelector
     private val decoderRecoveryManager = DecoderRecoveryManager()
+    private var isResettingTrackParameters = false
     private var videoDecoderSelectionTimeMs: Long? = null
     private var ffmpegReaderFailed = false
 
@@ -370,6 +373,7 @@ class PlayerService : MediaSessionService() {
 
         override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) {
             super.onTrackSelectionParametersChanged(parameters)
+            if (isResettingTrackParameters) return
             val player = mediaSession?.player ?: return
             val currentMediaItem = player.currentMediaItem ?: return
 
@@ -416,22 +420,21 @@ class PlayerService : MediaSessionService() {
                 decoderRecoveryManager.onDecoderInitialized(DecoderTrackType.VIDEO)
             }
             if (shouldResetTrackSelectionParameters) {
-                trackSelector.setParameters(
-                    trackSelector.buildUponParameters()
-                        .clearOverrides()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
-                        .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
-                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
-                        .apply {
-                            val audioLanguages = playerPreferences.preferredAudioLanguages
-                            if (audioLanguages.isNotEmpty()) {
-                                setPreferredAudioLanguages(*audioLanguages.toTypedArray())
-                            } else {
-                                setPreferredAudioLanguage(null)
-                            }
-                        }
-                        .setPreferredTextLanguage(playerPreferences.preferredSubtitleLanguage),
-                )
+                isResettingTrackParameters = true
+                try {
+                    trackSelector.setParameters(
+                        trackSelector.buildUponParameters()
+                            .clearOverrides()
+                            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, false)
+                            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+                            .applyPreferredTracks(
+                                audioLanguages = playerPreferences.preferredAudioLanguages,
+                                subtitleLanguage = playerPreferences.preferredSubtitleLanguage,
+                            ),
+                    )
+                } finally {
+                    isResettingTrackParameters = false
+                }
             }
         }
 
@@ -1004,22 +1007,29 @@ class PlayerService : MediaSessionService() {
 
         trackSelector = DefaultTrackSelector(applicationContext).apply {
             setParameters(
-                buildUponParameters()
-                    .apply {
-                        val audioLanguages = playerPreferences.preferredAudioLanguages
-                        if (audioLanguages.isNotEmpty()) {
-                            setPreferredAudioLanguages(*audioLanguages.toTypedArray())
-                        } else {
-                            setPreferredAudioLanguage(null)
-                        }
-                    }
-                    .setPreferredTextLanguage(playerPreferences.preferredSubtitleLanguage),
+                buildUponParameters().applyPreferredTracks(
+                    audioLanguages = playerPreferences.preferredAudioLanguages,
+                    subtitleLanguage = playerPreferences.preferredSubtitleLanguage,
+                ),
             )
         }
+
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                15_000,
+                50_000,
+                500,
+                1_500,
+            )
+            .setBackBuffer(30_000, true)
+            .build()
 
         val player = ExoPlayer.Builder(applicationContext)
             .setRenderersFactory(renderersFactory)
             .setTrackSelector(trackSelector)
+            .setLoadControl(loadControl)
+            .setSeekParameters(SeekParameters.CLOSEST_SYNC)
+            .setVideoChangeFrameRateStrategy(C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_ONLY_IF_SEAMLESS)
             .setMediaSourceFactory(
                 ExternalAudioMediaSourceFactory(
                     ApiMediaSourceFactory(
@@ -1396,6 +1406,10 @@ class PlayerService : MediaSessionService() {
     }
 
     private fun selectDecoder(trackType: DecoderTrackType, mode: DecoderMode) {
+        if (!isFfmpegNativeAvailable) {
+            publishDecoderState()
+            return
+        }
         when (trackType) {
             DecoderTrackType.VIDEO -> decoderManager.selectVideoDecoder(
                 mode = mode.systemDecoderMode,
@@ -1437,6 +1451,7 @@ class PlayerService : MediaSessionService() {
     }
 
     private fun restoreDecoderChoices(mediaItem: MediaItem?) {
+        if (!isFfmpegNativeAvailable) return
         val videoMode = mediaItem?.mediaMetadata?.videoDecoderMode ?: DecoderMode.FFMPEG
         val audioMode = mediaItem?.mediaMetadata?.audioDecoderMode ?: DecoderMode.FFMPEG
         selectDecoder(
@@ -1556,6 +1571,35 @@ private val DecoderTrackType.mediaTrackType: Int
 private const val DECODER_RESTART_WINDOW_MS = 5_000L
 private const val SEEK_RECOVERY_TIMEOUT_MS = 2_000L
 private const val DECODER_LOG_TAG = "Decoder"
+internal data class PreferredTrackConfig(
+    val audioLanguages: List<String>,
+    val disableText: Boolean,
+    val preferredTextLanguage: String?,
+)
+
+internal fun resolvePreferredTrackConfig(
+    audioLanguages: List<String>,
+    subtitleLanguage: String,
+): PreferredTrackConfig = PreferredTrackConfig(
+    audioLanguages = audioLanguages,
+    disableText = subtitleLanguage.isBlank(),
+    preferredTextLanguage = subtitleLanguage.takeIf { it.isNotBlank() },
+)
+
+internal fun <T : TrackSelectionParameters.Builder> T.applyPreferredTracks(
+    audioLanguages: List<String>,
+    subtitleLanguage: String,
+): T = apply {
+    val config = resolvePreferredTrackConfig(audioLanguages, subtitleLanguage)
+    if (config.audioLanguages.isNotEmpty()) {
+        setPreferredAudioLanguages(*config.audioLanguages.toTypedArray())
+    } else {
+        setPreferredAudioLanguage(null)
+    }
+    setTrackTypeDisabled(C.TRACK_TYPE_TEXT, config.disableText)
+    setPreferredTextLanguage(config.preferredTextLanguage)
+}
+
 private const val MAX_SESSION_ARTWORK_SIZE = 500
 
 @get:UnstableApi

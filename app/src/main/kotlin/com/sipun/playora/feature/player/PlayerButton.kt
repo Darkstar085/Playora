@@ -100,10 +100,7 @@ fun PlayPauseButton(
         true -> Icons.Rounded.PlayArrow
         false -> Icons.Rounded.Pause
     }
-    val contentDescription = when (state.showPlay) {
-        true -> stringResource(coreUiR.string.play_pause)
-        false -> stringResource(coreUiR.string.play_pause)
-    }
+    val contentDescription = stringResource(coreUiR.string.play_pause)
 
     PlayerButton(
         modifier = modifier,

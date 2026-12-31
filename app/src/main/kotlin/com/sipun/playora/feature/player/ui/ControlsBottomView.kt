@@ -157,17 +157,30 @@ fun ControlsBottomView(
                 .fillMaxWidth()
                 .padding(top = 4.dp),
         ) {
-            val isNarrow = maxWidth < 360.dp
+            val hasChapters = chaptersState.chapters.isNotEmpty()
+            val useCompactRow = maxWidth < 460.dp || (!isLandscape && hasChapters)
+            val iconBtnSize = if (useCompactRow && hasChapters) 36.dp else 40.dp
+            val transportSmallSize = when {
+                isLandscape -> 48.dp
+                useCompactRow && hasChapters -> 36.dp
+                else -> 40.dp
+            }
+            val transportPlaySize = when {
+                isLandscape -> 56.dp
+                useCompactRow && hasChapters -> 44.dp
+                else -> 48.dp
+            }
+            val iconGlyphSize = if (useCompactRow && hasChapters) 18.dp else 20.dp
             val lockButton: @Composable (Modifier) -> Unit = { buttonModifier ->
                 PlayerButton(
-                    modifier = buttonModifier.size(40.dp),
+                    modifier = buttonModifier.size(iconBtnSize),
                     onClick = onLockControlsClick,
                     containerColor = PlayerButtonBlackAlpha,
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.LockOpen,
                         contentDescription = stringResource(R.string.lock_controls),
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(iconGlyphSize),
                     )
                 }
             }
@@ -177,26 +190,26 @@ fun ControlsBottomView(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(
                         when {
-                            isNarrow -> 4.dp
+                            useCompactRow -> 4.dp
                             isLandscape -> 24.dp
                             else -> 10.dp
                         },
                     ),
                 ) {
                     PreviousButton(
-                        modifier = Modifier.size(if (isLandscape) 48.dp else 40.dp),
+                        modifier = Modifier.size(transportSmallSize),
                         player = player,
-                        iconSize = if (isLandscape) 28.dp else 24.dp,
+                        iconSize = if (isLandscape) 28.dp else 22.dp,
                     )
                     PlayPauseButton(
-                        modifier = Modifier.size(if (isLandscape) 56.dp else 48.dp),
+                        modifier = Modifier.size(transportPlaySize),
                         player = player,
-                        iconSize = if (isLandscape) 36.dp else 30.dp,
+                        iconSize = if (isLandscape) 36.dp else 28.dp,
                     )
                     NextButton(
-                        modifier = Modifier.size(if (isLandscape) 48.dp else 40.dp),
+                        modifier = Modifier.size(transportSmallSize),
                         player = player,
-                        iconSize = if (isLandscape) 28.dp else 24.dp,
+                        iconSize = if (isLandscape) 28.dp else 22.dp,
                     )
                 }
             }
@@ -206,27 +219,27 @@ fun ControlsBottomView(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(
                         when {
-                            isNarrow -> 6.dp
+                            useCompactRow -> 4.dp
                             isLandscape -> 12.dp
                             else -> 16.dp
                         },
                     ),
                 ) {
-                    if (chaptersState.chapters.isNotEmpty()) {
+                    if (hasChapters) {
                         PlayerButton(
-                            modifier = Modifier.size(40.dp),
+                            modifier = Modifier.size(iconBtnSize),
                             onClick = onChaptersClick,
                             containerColor = PlayerButtonBlackAlpha,
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Bookmarks,
                                 contentDescription = stringResource(R.string.chapters),
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(iconGlyphSize),
                             )
                         }
                     }
                     PlayerButton(
-                        modifier = Modifier.size(40.dp),
+                        modifier = Modifier.size(iconBtnSize),
                         onClick = onVideoContentScaleClick,
                         onLongClick = onVideoContentScaleLongClick,
                         containerColor = PlayerButtonBlackAlpha,
@@ -234,26 +247,26 @@ fun ControlsBottomView(
                         Icon(
                             imageVector = videoContentScale.imageVector(),
                             contentDescription = stringResource(R.string.video_zoom),
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(iconGlyphSize),
                         )
                     }
                     if (isPipSupported) {
                         PlayerButton(
-                            modifier = Modifier.size(40.dp),
+                            modifier = Modifier.size(iconBtnSize),
                             onClick = onPictureInPictureClick,
                             containerColor = PlayerButtonBlackAlpha,
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.PictureInPictureAlt,
                                 contentDescription = stringResource(R.string.pip_settings),
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(iconGlyphSize),
                             )
                         }
                     }
                 }
             }
 
-            if (isNarrow) {
+            if (useCompactRow) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
