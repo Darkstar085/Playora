@@ -76,6 +76,7 @@ import com.sipun.playora.core.ui.theme.rememberGlassCardTint
 import com.sipun.playora.core.update.UpdateManager
 import io.github.itshedimisawi.vitro.LocalGlassDarkTheme
 import io.github.itshedimisawi.vitro.rememberGlassBackdrop
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private const val REPOSITORY_URL = "https://github.com/Darkstar085/playora"
@@ -95,15 +96,12 @@ fun AboutScreen(output: AboutOutput) {
 internal fun AboutScreenContent(navigateUp: () -> Unit) {
     val context = LocalContext.current
     val updateCheckFailedText = stringResource(R.string.update_check_failed)
-    val updateInstallPermissionText = stringResource(R.string.update_install_permission)
-    val updateDownloadFailedText = stringResource(R.string.update_download_failed)
     val accent = LocalAccentColor.current
     val scope = rememberCoroutineScope()
     var isChecking by remember { mutableStateOf(false) }
     var showSupportSheet by remember { mutableStateOf(false) }
     var showLicenseSheet by remember { mutableStateOf(false) }
-    var updateFlowState by remember { mutableStateOf<UpdateFlowState?>(null) }
-    var downloadJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val updateController = rememberUpdateFlowController(context)
     val liquidGlassEnabled = LocalLiquidGlassEnabled.current
     val backdrop = rememberGlassBackdrop()
     val containerColor = if (liquidGlassEnabled) {
@@ -118,14 +116,18 @@ internal fun AboutScreenContent(navigateUp: () -> Unit) {
             scope.launch {
                 try {
                     val latest = UpdateManager.findLatestUpdate(context)
-                    updateFlowState = if (latest != null) {
-                        UpdateFlowState.Available(latest)
-                    } else {
-                        UpdateFlowState.UpToDate(BuildConfig.VERSION_NAME)
-                    }
+                    updateController.show(
+                        if (latest != null) {
+                            UpdateFlowState.Available(latest)
+                        } else {
+                            UpdateFlowState.UpToDate(BuildConfig.VERSION_NAME)
+                        },
+                    )
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (error: Exception) {
-                    updateFlowState = UpdateFlowState.Error(
-                        error.message ?: updateCheckFailedText,
+                    updateController.show(
+                        UpdateFlowState.Error(error.message ?: updateCheckFailedText),
                     )
                 } finally {
                     isChecking = false
@@ -441,59 +443,7 @@ internal fun AboutScreenContent(navigateUp: () -> Unit) {
                 LicenseSheet(onDismiss = { showLicenseSheet = false })
             }
 
-            updateFlowState?.let { flowState ->
-                UpdateDialog(
-                    state = flowState,
-                    onDismiss = {
-                        downloadJob?.cancel()
-                        downloadJob = null
-                        updateFlowState = null
-                    },
-                    onUpdateNow = { selectedUpdate ->
-                        downloadJob = scope.launch {
-                            updateFlowState = UpdateFlowState.Downloading(
-                                update = selectedUpdate,
-                                downloadedBytes = 0L,
-                                totalBytes = selectedUpdate.size,
-                                progressPercent = 0,
-                            )
-                            try {
-                                val apk =
-                                    UpdateManager.download(context, selectedUpdate) { downloaded, total ->
-                                        val percent = if (total > 0) {
-                                            ((downloaded * 100) / total).toInt().coerceIn(0, 100)
-                                        } else {
-                                            0
-                                        }
-                                        updateFlowState = UpdateFlowState.Downloading(
-                                            update = selectedUpdate,
-                                            downloadedBytes = downloaded,
-                                            totalBytes = total,
-                                            progressPercent = percent,
-                                        )
-                                    }
-                                updateFlowState = UpdateFlowState.Installing(selectedUpdate)
-                                updateFlowState = if (UpdateManager.install(context, apk)) {
-                                    null
-                                } else {
-                                    UpdateFlowState.Error(updateInstallPermissionText)
-                                }
-                            } catch (_: kotlinx.coroutines.CancellationException) {
-                                updateFlowState = null
-                            } catch (e: Exception) {
-                                updateFlowState = UpdateFlowState.Error(
-                                    e.message ?: updateDownloadFailedText,
-                                )
-                            }
-                        }
-                    },
-                    onCancelDownload = {
-                        downloadJob?.cancel()
-                        downloadJob = null
-                        updateFlowState = null
-                    },
-                )
-            }
+            UpdateDialogHost(controller = updateController)
         }
     }
 }

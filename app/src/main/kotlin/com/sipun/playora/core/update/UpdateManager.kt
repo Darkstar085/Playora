@@ -378,6 +378,24 @@ object UpdateManager {
             URLEncoder.encode(it, StandardCharsets.UTF_8.name()).replace("+", "%20")
         }
 
+    private val internalHeaderRegex =
+        Regex("^(?:ci|chore\\((?:badge|ci|release)\\))(?:\\([^)]*\\))?!?:\\s*", RegexOption.IGNORE_CASE)
+    private val internalPrefixes = listOf(
+        "prepare playora",
+        "update apk download badge",
+        "commit generated download json",
+        "bump version",
+        "version bump",
+        "release v",
+    )
+
+    private fun isInternalChangelogLine(line: String): Boolean {
+        val trimmed = line.trim()
+        val lowered = trimmed.lowercase(Locale.US)
+        return internalHeaderRegex.containsMatchIn(trimmed) ||
+            internalPrefixes.any { lowered.startsWith(it) }
+    }
+
     internal fun formatReleaseNotes(raw: String): String {
         val bulletLines = raw.lineSequence()
             .map { it.trim() }
@@ -390,7 +408,7 @@ object UpdateManager {
                     .trim()
                     .replace(Regex("\\[([^]]+)]\\([^)]*\\)"), "$1")
             }
-            .filter { it.isNotEmpty() }
+            .filter { it.isNotEmpty() && !isInternalChangelogLine(it) }
             .toList()
         if (bulletLines.isNotEmpty()) return bulletLines.joinToString("\n")
         return raw.lineSequence()
@@ -401,6 +419,7 @@ object UpdateManager {
                     !it.startsWith("**Full Changelog:**")
             }
             .map { it.replace(Regex("\\[([^]]+)]\\([^)]*\\)"), "$1") }
+            .filterNot(::isInternalChangelogLine)
             .joinToString("\n")
     }
 

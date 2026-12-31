@@ -89,6 +89,24 @@ def previous_tag(tag):
     return [t for t in tags if t != tag and re.match(r"^v\d+\.\d+\.\d+", t)]
 
 
+SKIP_HEADER_RE = re.compile(r"^(?:ci|chore\((?:badge|ci|release)\))(?:\([^)]*\))?!?$", re.IGNORECASE)
+SKIP_TEXT_PREFIXES = (
+    "prepare playora",
+    "update apk download badge",
+    "commit generated download json",
+    "bump version",
+    "version bump",
+    "release v",
+)
+
+
+def should_skip_changelog(text, header=""):
+    if header and SKIP_HEADER_RE.match(header.strip()):
+        return True
+    lowered = text.strip().lower()
+    return lowered.startswith(SKIP_TEXT_PREFIXES)
+
+
 def notes():
     version, tag, _ = version_info()
     tags = [item for item in previous_tag(tag) if item != tag]
@@ -101,14 +119,18 @@ def notes():
     ).splitlines()
 
     seen = set()
+    items = []
     for commit in commits:
         if ":" not in commit:
             continue
-        text = commit.split(":", 1)[1].strip()
-        if not text or text in seen:
+        header, rest = commit.split(":", 1)
+        text = rest.strip()
+        if not text or text in seen or should_skip_changelog(text, header):
             continue
         seen.add(text)
-        release_notes.append(f"- {text[:1].upper()}{text[1:]}")
+        items.append(f"- {text[:1].upper()}{text[1:]}")
+
+    release_notes.extend(items or ["- Bug fixes and performance improvements"])
 
     if previous:
         release_notes.extend(
@@ -224,13 +246,12 @@ def notify():
 
     notes_path = Path("RELEASE_NOTES.md")
     bullets = []
-    skip_prefixes = ("prepare playora", "update apk download badge", "commit generated download json")
     if notes_path.is_file():
         for line in notes_path.read_text(encoding="utf-8").splitlines():
             stripped = line.strip()
             if stripped.startswith("- "):
                 item = stripped[2:].strip()
-                if item.lower().startswith(skip_prefixes):
+                if should_skip_changelog(item):
                     continue
                 bullets.append(f"• {html.escape(item)}")
 

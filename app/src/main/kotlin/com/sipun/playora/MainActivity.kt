@@ -13,12 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -37,7 +36,9 @@ import com.sipun.playora.core.data.repository.PreferencesRepository
 import com.sipun.playora.core.media.services.MediaOperationsService
 import com.sipun.playora.core.model.ApplicationPreferences
 import com.sipun.playora.core.model.ThemeConfig
+import com.sipun.playora.core.ui.theme.LocalGlassBackdrop
 import com.sipun.playora.core.ui.theme.PlayoraTheme
+import com.sipun.playora.core.ui.theme.appGlassBackdrop
 import com.sipun.playora.core.update.UpdateManager
 import com.sipun.playora.feature.onboarding.WelcomeScreen
 import com.sipun.playora.feature.videopicker.navigation.MediaPickerRoute
@@ -49,10 +50,11 @@ import com.sipun.playora.navigation.navigationTransitionModifier
 import com.sipun.playora.navigation.removeLastIfNotRoot
 import com.sipun.playora.navigation.settingsNavGraph
 import com.sipun.playora.navigation.startPlayback
-import com.sipun.playora.settings.UpdateDialog
+import com.sipun.playora.settings.UpdateDialogHost
 import com.sipun.playora.settings.UpdateFlowState
+import com.sipun.playora.settings.rememberUpdateFlowController
+import io.github.itshedimisawi.vitro.rememberGlassBackdrop
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
@@ -107,20 +109,21 @@ class MainActivity : FragmentActivity() {
             val isEffectiveDarkTheme = shouldUseDarkTheme
 
             val scope = rememberCoroutineScope()
-            var autoUpdateFlowState by remember { mutableStateOf<UpdateFlowState?>(null) }
-            var autoDownloadJob by remember { mutableStateOf<Job?>(null) }
+            val updateController = rememberUpdateFlowController(this@MainActivity)
 
             LaunchedEffect(preferences.hasCompletedOnboarding) {
                 if (preferences.hasCompletedOnboarding &&
                     UpdateManager.shouldAutoCheckForUpdates(this@MainActivity)
                 ) {
                     delay(2500)
-                    UpdateManager.markAutoUpdateChecked(this@MainActivity)
                     try {
                         val latest = UpdateManager.findLatestUpdate(this@MainActivity)
+                        UpdateManager.markAutoUpdateChecked(this@MainActivity)
                         if (latest != null) {
-                            autoUpdateFlowState = UpdateFlowState.Available(latest)
+                            updateController.show(UpdateFlowState.Available(latest))
                         }
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (_: Exception) {
                     }
                 }
@@ -212,95 +215,57 @@ class MainActivity : FragmentActivity() {
                             entryProvider = provider,
                         )
 
-                        NavDisplay(
-                            entries = entries,
-                            onBack = {
-                                if (backStack.size > 1) {
-                                    backStack.removeLastIfNotRoot()
-                                } else {
-                                    finish()
-                                }
-                            },
-                            transitionSpec = {
-                                navigationTransition(
-                                    initialState = initialState,
-                                    targetState = targetState,
-                                )
-                            },
-                            popTransitionSpec = {
-                                navigationTransition(
-                                    initialState = initialState,
-                                    targetState = targetState,
-                                )
-                            },
-                            predictivePopTransitionSpec = {
-                                navigationTransition(
-                                    initialState = initialState,
-                                    targetState = targetState,
-                                    isPredictive = true,
-                                )
-                            },
-                        )
+                        val rootBackdrop = rememberGlassBackdrop()
+                        val captureRootBackdrop =
+                            preferences.useLiquidGlass && updateController.state != null
 
-                        autoUpdateFlowState?.let { flowState ->
-                            UpdateDialog(
-                                state = flowState,
-                                onDismiss = {
-                                    autoDownloadJob?.cancel()
-                                    autoDownloadJob = null
-                                    autoUpdateFlowState = null
-                                },
-                                onUpdateNow = { selectedUpdate ->
-                                    autoDownloadJob = scope.launch {
-                                        autoUpdateFlowState = UpdateFlowState.Downloading(
-                                            update = selectedUpdate,
-                                            downloadedBytes = 0L,
-                                            totalBytes = selectedUpdate.size,
-                                            progressPercent = 0,
-                                        )
-                                        try {
-                                            val apk = UpdateManager.download(
-                                                this@MainActivity,
-                                                selectedUpdate
-                                            ) { downloaded, total ->
-                                                val percent = if (total > 0) {
-                                                    ((downloaded * 100) / total).toInt()
-                                                        .coerceIn(0, 100)
-                                                } else {
-                                                    0
-                                                }
-                                                autoUpdateFlowState = UpdateFlowState.Downloading(
-                                                    update = selectedUpdate,
-                                                    downloadedBytes = downloaded,
-                                                    totalBytes = total,
-                                                    progressPercent = percent,
-                                                )
-                                            }
-                                            autoUpdateFlowState =
-                                                UpdateFlowState.Installing(selectedUpdate)
-                                            if (UpdateManager.install(this@MainActivity, apk)) {
-                                                autoUpdateFlowState = null
-                                            } else {
-                                                autoUpdateFlowState = UpdateFlowState.Error(
-                                                    getString(R.string.update_install_permission),
-                                                )
-                                            }
-                                        } catch (_: CancellationException) {
-                                            autoUpdateFlowState = null
-                                        } catch (e: Exception) {
-                                            autoUpdateFlowState = UpdateFlowState.Error(
-                                                e.message
-                                                    ?: getString(R.string.update_download_failed),
-                                            )
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .appGlassBackdrop(
+                                        backdrop = rootBackdrop,
+                                        enabled = captureRootBackdrop,
+                                    ),
+                            ) {
+                                NavDisplay(
+                                    entries = entries,
+                                    onBack = {
+                                        if (backStack.size > 1) {
+                                            backStack.removeLastIfNotRoot()
+                                        } else {
+                                            finish()
                                         }
-                                    }
-                                },
-                                onCancelDownload = {
-                                    autoDownloadJob?.cancel()
-                                    autoDownloadJob = null
-                                    autoUpdateFlowState = null
-                                },
-                            )
+                                    },
+                                    transitionSpec = {
+                                        navigationTransition(
+                                            initialState = initialState,
+                                            targetState = targetState,
+                                        )
+                                    },
+                                    popTransitionSpec = {
+                                        navigationTransition(
+                                            initialState = initialState,
+                                            targetState = targetState,
+                                        )
+                                    },
+                                    predictivePopTransitionSpec = {
+                                        navigationTransition(
+                                            initialState = initialState,
+                                            targetState = targetState,
+                                            isPredictive = true,
+                                        )
+                                    },
+                                )
+                            }
+
+                            if (updateController.state != null) {
+                                CompositionLocalProvider(
+                                    LocalGlassBackdrop provides if (captureRootBackdrop) rootBackdrop else null,
+                                ) {
+                                    UpdateDialogHost(controller = updateController)
+                                }
+                            }
                         }
                     }
                 }

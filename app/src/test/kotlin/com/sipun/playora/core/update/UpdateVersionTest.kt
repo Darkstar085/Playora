@@ -221,6 +221,32 @@ class UpdateVersionTest {
     }
 
     @Test
+    fun formatReleaseNotesSkipsBadgeVersionBumpAndCiEntries() {
+        val notes = """
+            ## What's new
+            - Prepare Playora 1.4.0
+            - Update APK download badge - 02-12-2026 07:31 AM
+            - Commit generated download json
+            - Bump version to 1.4.0
+            - Version bump for release
+            - Release v1.4.0
+            - ci(release): skip duplicate upload
+            - ci: update workflow trigger
+            - chore(ci): adjust gradle cache
+            - chore(badge): refresh count
+            - chore(release): prepare next tag
+            - Fix cipher crash on older devices
+            - Show version in About dialog
+            - Keep subtitles off when default is None
+        """.trimIndent()
+
+        assertEquals(
+            "Fix cipher crash on older devices\nShow version in About dialog\nKeep subtitles off when default is None",
+            UpdateManager.formatReleaseNotes(notes),
+        )
+    }
+
+    @Test
     fun testAppUpdateModel() {
         val update = AppUpdate(
             version = "1.0.1",
