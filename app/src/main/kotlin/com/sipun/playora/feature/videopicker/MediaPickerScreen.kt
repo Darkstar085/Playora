@@ -682,49 +682,17 @@ internal fun MediaPickerScreenContent(
             },
             floatingActionButton = {
                 if (!selectionManager.isInSelectionMode) {
-                    if (liquidGlassEnabled) {
-                        val fabInteraction = remember { MutableInteractionSource() }
-                        val fabGlassState = rememberGlassEffectState()
-                        val fabShape = RoundedCornerShape(18.dp)
-                        Box(
-                            modifier = Modifier
-                                .size(56.dp)
-                                .appGlassSurface(
-                                    shape = fabShape,
-                                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.42f),
-                                    clear = true,
-                                    interactive = true,
-                                    state = fabGlassState,
-                                    interactionSource = fabInteraction,
-                                    fallbackBackground = MaterialTheme.colorScheme.primary,
-                                )
-                                .border(rememberGlassBarBorderStroke(), fabShape)
-                                .clickable(
-                                    interactionSource = fabInteraction,
-                                    indication = null,
-                                    onClick = onFabClick,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.ic_launcher_foreground),
-                                contentDescription = stringResource(R.string.play),
-                                modifier = Modifier.size(52.dp),
-                            )
-                        }
-                    } else {
-                        FloatingActionButton(
-                            onClick = onFabClick,
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            shape = MaterialTheme.shapes.large,
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.ic_launcher_foreground),
-                                contentDescription = stringResource(R.string.play),
-                                modifier = Modifier.size(52.dp),
-                            )
-                        }
+                    FloatingActionButton(
+                        onClick = onFabClick,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        shape = RoundedCornerShape(18.dp),
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.ic_launcher_foreground),
+                            contentDescription = stringResource(R.string.play),
+                            modifier = Modifier.size(52.dp),
+                        )
                     }
                 }
             },
@@ -1589,11 +1557,7 @@ private fun VaultHintBubble(
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
     val liquidGlassEnabled = LocalLiquidGlassEnabled.current
-    val bubbleColor = if (liquidGlassEnabled) {
-        Color(0xE01A1D24)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHighest
-    }
+    val bubbleColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val borderColor = if (liquidGlassEnabled) {
         primaryColor.copy(alpha = 0.45f)
     } else {

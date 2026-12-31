@@ -1,9 +1,11 @@
 package com.sipun.playora.core.ui.theme
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -94,6 +96,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 val LocalLiquidGlassEnabled = staticCompositionLocalOf { true }
+val LocalGlassTint = staticCompositionLocalOf { 0.25f }
 val LocalGlassBackdrop = compositionLocalOf<GlassBackdrop?> { null }
 val LocalInsideGlassBackdrop = staticCompositionLocalOf { false }
 val LocalIsHighContrastDarkTheme = staticCompositionLocalOf { false }
@@ -108,10 +111,12 @@ fun rememberAppGlass(
     blurRadius: Dp? = null,
 ): Glass {
     val enabled = LocalLiquidGlassEnabled.current
+    val glassTint = LocalGlassTint.current.coerceIn(0f, 1f)
     val highContrastDark = LocalIsHighContrastDarkTheme.current
     val isDark = LocalGlassDarkTheme.current ?: isSystemInDarkTheme()
     return remember(
         enabled,
+        glassTint,
         highContrastDark,
         isDark,
         tint,
@@ -125,21 +130,25 @@ fun rememberAppGlass(
             Glass.Identity
         } else {
             val base = if (clear) Glass.Clear else Glass.Regular
-            val effectiveBlur = blurRadius ?: if (clear) 8.dp else 12.dp
+            val effectiveBlur = blurRadius ?: if (clear) {
+                (6f + glassTint * 10f).dp
+            } else {
+                (8f + glassTint * 14f).dp
+            }
             var glass = base.copy(
                 blurRadius = effectiveBlur,
                 refractionHeight = if (clear) 12.dp else 14.dp,
-                refractionAmount = if (clear) 22.dp else 28.dp,
-                dispersion = 0.03f,
-                saturation = if (clear) 1.18f else 1.24f,
+                refractionAmount = if (clear) 24.dp else 30.dp,
+                dispersion = 0.035f,
+                saturation = if (clear) 1.24f else 1.32f,
                 brightness = when {
-                    forceDark || isDark -> if (clear) 0.02f else 0.02f
+                    forceDark || isDark -> 0.04f + glassTint * 0.04f
                     clear -> 0.04f
                     tint.isSpecified -> 0.06f
-                    else -> 0.14f
+                    else -> 0.08f + glassTint * 0.08f
                 },
                 highlightIntensity = when {
-                    forceDark || isDark -> if (highContrastDark) 1.35f else 1.25f
+                    forceDark || isDark -> if (highContrastDark) 1.35f else 1.32f
                     else -> 1.18f
                 },
             )
@@ -149,14 +158,12 @@ fun rememberAppGlass(
             if (tint.isSpecified) {
                 glass = glass.tint(tint)
             } else if (!isDark && !forceDark && !clear) {
-                glass = glass.tint(Color.White.copy(alpha = 0.36f))
+                glass = glass.tint(Color.White.copy(alpha = 0.22f + glassTint * 0.36f))
             } else if ((isDark || forceDark) && !clear) {
                 glass = glass.tint(
-                    if (highContrastDark) {
-                        Color.White.copy(alpha = 0.08f)
-                    } else {
-                        Color.White.copy(alpha = 0.06f)
-                    },
+                    Color.White.copy(
+                        alpha = if (highContrastDark) 0.08f else 0.06f + glassTint * 0.14f,
+                    ),
                 )
             }
             if (dimmed > 0f) {
@@ -305,11 +312,12 @@ fun isAppGlassActive(): Boolean =
 @Composable
 fun rememberGlassOverlayTint(): Color {
     val isDark = LocalGlassDarkTheme.current ?: isSystemInDarkTheme()
+    val glassTint = LocalGlassTint.current.coerceIn(0f, 1f)
     val highContrastDark = LocalIsHighContrastDarkTheme.current
     return when {
         isDark && highContrastDark -> Color(0x8812161E)
-        isDark -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.44f)
-        else -> Color.White.copy(alpha = 0.34f)
+        isDark -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.34f + glassTint * 0.34f)
+        else -> Color.White.copy(alpha = 0.32f + glassTint * 0.40f)
     }
 }
 
@@ -360,7 +368,7 @@ fun AppGlassModalOverlay(
         val progress = remember { Animatable(0f) }
         val noOpInteraction = remember { MutableInteractionSource() }
         val glassTint = rememberGlassOverlayTint()
-        val glassBorder = border ?: BorderStroke(0.85.dp, rememberGlassOverlayBorderColor())
+        val glassBorder = border ?: rememberGlassBarBorderStroke()
 
         LaunchedEffect(Unit) {
             progress.animateTo(
@@ -840,37 +848,47 @@ fun AppGlassSlider(
         val isDragged by interactionSource.collectIsDraggedAsState()
         val isPressed by interactionSource.collectIsPressedAsState()
         val isActive = isDragged || isPressed
-        val thumbWidth by animateDpAsState(
-            targetValue = if (isActive) 30.dp else 26.dp,
-            animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
-            label = "glassSliderThumbWidth",
+        val scaleX by animateFloatAsState(
+            targetValue = if (isActive) 1.48f else 1f,
+            animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+            label = "lensLiftScaleX",
         )
-        val thumbHeight by animateDpAsState(
-            targetValue = if (isActive) 21.dp else 18.dp,
-            animationSpec = spring(dampingRatio = 0.75f, stiffness = 500f),
-            label = "glassSliderThumbHeight",
+        val scaleY by animateFloatAsState(
+            targetValue = if (isActive) 1.42f else 1f,
+            animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+            label = "lensLiftScaleY",
+        )
+        val thumbElevation by animateDpAsState(
+            targetValue = if (enabled && isActive) 10.dp else if (enabled) 3.dp else 0.dp,
+            animationSpec = spring(dampingRatio = 0.68f, stiffness = 400f),
+            label = "lensLiftElevation",
+        )
+        val thumbFill by animateColorAsState(
+            targetValue = when {
+                !enabled -> Color.White.copy(alpha = 0.45f)
+                isActive && isDark -> Color.White.copy(alpha = 0.24f)
+                isActive -> Color.White.copy(alpha = 0.44f)
+                else -> Color.White
+            },
+            animationSpec = tween(durationMillis = 160),
+            label = "lensLiftFill",
         )
         val resolvedInactive = when {
             inactiveTrackColor.isSpecified -> inactiveTrackColor
-            isDark -> Color.White.copy(alpha = if (enabled) 0.16f else 0.08f)
-            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.13f else 0.06f)
+            else -> MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.16f else 0.08f)
         }
         val trackBorderColor = if (isDark) {
             Color.White.copy(alpha = if (enabled) 0.16f else 0.08f)
         } else {
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (enabled) 0.50f else 0.25f)
         }
-        val resolvedActive = activeTrackColor.copy(alpha = if (enabled) 0.90f else 0.38f)
-        val thumbFallback = if (isDark) {
-            Color.White.copy(alpha = if (enabled) 0.92f else 0.45f)
-        } else {
-            Color.White.copy(alpha = if (enabled) 0.96f else 0.55f)
-        }
-        val thumbBorder = if (isDark) {
-            Color.White.copy(alpha = if (enabled) 0.68f else 0.25f)
-        } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (enabled) 0.45f else 0.22f)
-        }
+        val resolvedActive = activeTrackColor.copy(alpha = if (enabled) 0.92f else 0.38f)
+        val thumbRimBrush = Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = if (enabled) 0.92f else 0.35f),
+                Color.White.copy(alpha = if (enabled) 0.34f else 0.18f),
+            ),
+        )
         val canUseShaderThumb = LocalGlassBackdrop.current != null && !LocalInsideGlassBackdrop.current
 
         Slider(
@@ -883,11 +901,15 @@ fun AppGlassSlider(
             thumb = {
                 Box(
                     modifier = Modifier
-                        .size(width = thumbWidth, height = thumbHeight)
+                        .size(width = 28.dp, height = 18.dp)
+                        .graphicsLayer {
+                            this.scaleX = scaleX
+                            this.scaleY = scaleY
+                        }
                         .then(
                             if (!canUseShaderThumb) {
                                 Modifier.shadow(
-                                    elevation = if (enabled) 3.dp else 0.dp,
+                                    elevation = thumbElevation,
                                     shape = CircleShape,
                                 )
                             } else {
@@ -897,19 +919,13 @@ fun AppGlassSlider(
                         .appGlassSurface(
                             shape = CircleShape,
                             clear = true,
-                            tint = Color.White.copy(
-                                alpha = when {
-                                    !enabled -> 0.42f
-                                    isActive -> 0.36f
-                                    else -> 0.72f
-                                },
-                            ),
+                            tint = thumbFill,
                             forceDark = forceDark,
                             interactive = enabled,
                             interactionSource = interactionSource,
-                            fallbackBackground = thumbFallback,
+                            fallbackBackground = thumbFill,
                         )
-                        .border(0.75.dp, thumbBorder, CircleShape),
+                        .border(1.2.dp, thumbRimBrush, CircleShape),
                 )
             },
             track = { state ->
@@ -951,6 +967,13 @@ fun AppGlassSlider(
     }
 }
 
+enum class ConcentricPillStyle {
+    TONAL,
+    PRIMARY,
+    NEUTRAL,
+    DESTRUCTIVE,
+}
+
 @Composable
 fun ConcentricGlassPill(
     onClick: () -> Unit,
@@ -958,10 +981,47 @@ fun ConcentricGlassPill(
     enabled: Boolean = true,
     outerRadius: Dp = 28.dp,
     inset: Dp = 4.dp,
-    innerTint: Color = MaterialTheme.colorScheme.primary.copy(alpha = 0.20f),
-    contentColor: Color = MaterialTheme.colorScheme.primary,
+    fillWidth: Boolean = true,
+    style: ConcentricPillStyle = ConcentricPillStyle.TONAL,
+    innerTint: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val primary = MaterialTheme.colorScheme.primary
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val error = Color(0xFFE53935)
+    val resolvedOuterFill = when (style) {
+        ConcentricPillStyle.TONAL -> primary.copy(alpha = 0.08f)
+        ConcentricPillStyle.PRIMARY -> primary.copy(alpha = 0.16f)
+        ConcentricPillStyle.NEUTRAL -> onSurface.copy(alpha = 0.05f)
+        ConcentricPillStyle.DESTRUCTIVE -> error.copy(alpha = 0.10f)
+    }
+    val resolvedOuterBorder = when (style) {
+        ConcentricPillStyle.TONAL -> primary.copy(alpha = 0.24f)
+        ConcentricPillStyle.PRIMARY -> primary.copy(alpha = 0.34f)
+        ConcentricPillStyle.NEUTRAL -> onSurface.copy(alpha = 0.14f)
+        ConcentricPillStyle.DESTRUCTIVE -> error.copy(alpha = 0.30f)
+    }
+    val resolvedInnerTint = if (innerTint.isSpecified) {
+        innerTint
+    } else {
+        when (style) {
+            ConcentricPillStyle.TONAL -> primary.copy(alpha = 0.16f)
+            ConcentricPillStyle.PRIMARY -> primary
+            ConcentricPillStyle.NEUTRAL -> onSurface.copy(alpha = 0.06f)
+            ConcentricPillStyle.DESTRUCTIVE -> error.copy(alpha = 0.16f)
+        }
+    }
+    val resolvedContentColor = if (contentColor.isSpecified) {
+        contentColor
+    } else {
+        when (style) {
+            ConcentricPillStyle.TONAL -> primary
+            ConcentricPillStyle.PRIMARY -> MaterialTheme.colorScheme.onPrimary
+            ConcentricPillStyle.NEUTRAL -> onSurface
+            ConcentricPillStyle.DESTRUCTIVE -> error
+        }
+    }
     val outerShape = RoundedCornerShape(outerRadius)
     val innerRadius = (outerRadius - inset - 0.85.dp).coerceAtLeast(outerRadius / 2f)
     val innerShape = RoundedCornerShape(innerRadius)
@@ -970,24 +1030,10 @@ fun ConcentricGlassPill(
 
     Box(
         modifier = modifier
+            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
             .clip(outerShape)
-            .appGlassSurface(
-                shape = outerShape,
-                interactive = enabled,
-                interactionSource = interactionSource,
-                fallbackBackground = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-                fallbackBorder = BorderStroke(
-                    0.85.dp,
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                ),
-            )
-            .then(
-                if (glassActive) {
-                    Modifier.border(rememberGlassBarBorderStroke(), outerShape)
-                } else {
-                    Modifier
-                },
-            )
+            .background(resolvedOuterFill, outerShape)
+            .border(0.85.dp, resolvedOuterBorder, outerShape)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
@@ -999,14 +1045,15 @@ fun ConcentricGlassPill(
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+                .fillMaxHeight()
                 .clip(innerShape)
-                .background(innerTint, innerShape)
-                .padding(horizontal = 16.dp),
+                .background(resolvedInnerTint, innerShape)
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
+            CompositionLocalProvider(LocalContentColor provides resolvedContentColor) {
                 content()
             }
         }

@@ -1,36 +1,45 @@
 ﻿package com.sipun.playora.core.ui.components
 
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.sipun.playora.R
 import com.sipun.playora.core.ui.designsystem.AppIcons
+import com.sipun.playora.core.ui.theme.ConcentricGlassPill
+import com.sipun.playora.core.ui.theme.ConcentricPillStyle
 
 val DestructiveRed = Color(0xFFE53935)
 
 @Composable
 fun DoneButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    TextButton(
-        enabled = enabled,
+    ConcentricGlassPill(
         onClick = onClick,
-        modifier = modifier,
-    ) { Text(text = stringResource(R.string.done)) }
+        enabled = enabled,
+        fillWidth = false,
+        outerRadius = 22.dp,
+        style = ConcentricPillStyle.PRIMARY,
+        modifier = modifier.height(44.dp),
+    ) { Text(text = stringResource(R.string.done), style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
 fun CancelButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    TextButton(
-        enabled = enabled,
+    ConcentricGlassPill(
         onClick = onClick,
-        modifier = modifier,
-    ) { Text(text = stringResource(R.string.cancel)) }
+        enabled = enabled,
+        fillWidth = false,
+        outerRadius = 22.dp,
+        style = ConcentricPillStyle.NEUTRAL,
+        modifier = modifier.height(44.dp),
+    ) { Text(text = stringResource(R.string.cancel), style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
@@ -40,16 +49,14 @@ fun DeleteButton(
     enabled: Boolean = true,
     text: String = stringResource(R.string.delete),
 ) {
-    TextButton(
-        enabled = enabled,
+    ConcentricGlassPill(
         onClick = onClick,
-        modifier = modifier,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = DestructiveRed,
-        ),
-    ) {
-        Text(text = text, color = DestructiveRed)
-    }
+        enabled = enabled,
+        fillWidth = false,
+        outerRadius = 22.dp,
+        style = ConcentricPillStyle.DESTRUCTIVE,
+        modifier = modifier.height(44.dp),
+    ) { Text(text = text, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
@@ -59,16 +66,14 @@ fun ResetButton(
     enabled: Boolean = true,
     text: String = stringResource(R.string.reset),
 ) {
-    TextButton(
-        enabled = enabled,
+    ConcentricGlassPill(
         onClick = onClick,
-        modifier = modifier,
-        colors = ButtonDefaults.textButtonColors(
-            contentColor = DestructiveRed,
-        ),
-    ) {
-        Text(text = text, color = DestructiveRed)
-    }
+        enabled = enabled,
+        fillWidth = false,
+        outerRadius = 22.dp,
+        style = ConcentricPillStyle.DESTRUCTIVE,
+        modifier = modifier.height(44.dp),
+    ) { Text(text = text, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable

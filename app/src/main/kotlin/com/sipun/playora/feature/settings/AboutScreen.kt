@@ -610,22 +610,16 @@ private fun LicenseSheet(onDismiss: () -> Unit) {
 
 @Composable
 private fun SheetCloseButton(onClick: () -> Unit) {
-    val primary = MaterialTheme.colorScheme.primary
-    Box(
+    ConcentricGlassPill(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .clip(CircleShape)
-            .background(primary.copy(alpha = 0.14f), CircleShape)
-            .border(0.85.dp, primary.copy(alpha = 0.24f), CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
+            .height(48.dp),
+        outerRadius = 24.dp,
     ) {
         Text(
             text = stringResource(R.string.close),
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = primary,
         )
     }
 }

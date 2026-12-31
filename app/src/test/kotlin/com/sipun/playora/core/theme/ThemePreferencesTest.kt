@@ -5,6 +5,7 @@ import com.sipun.playora.core.datastore.serializer.ApplicationPreferencesSeriali
 import com.sipun.playora.core.model.ApplicationPreferences
 import com.sipun.playora.core.model.DynamicPalette
 import com.sipun.playora.core.model.ThemeConfig
+import com.sipun.playora.core.ui.theme.deriveAccentRoles
 import com.sipun.playora.core.ui.theme.wallpaperPalette
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -34,6 +35,7 @@ class ThemePreferencesTest {
         assertFalse(prefs.useHighContrastDarkTheme)
         assertFalse(prefs.useDynamicColors)
         assertTrue(prefs.useLiquidGlass)
+        assertEquals(ApplicationPreferences.DEFAULT_GLASS_TINT, prefs.glassTint, 0.0001f)
         assertEquals(DynamicPalette.TONAL_SPOT, prefs.dynamicPalette)
         assertEquals(0xFF2196F3.toInt(), prefs.customColor)
     }
@@ -45,6 +47,7 @@ class ThemePreferencesTest {
             useHighContrastDarkTheme = true,
             useDynamicColors = false,
             useLiquidGlass = false,
+            glassTint = 0.65f,
             dynamicPalette = DynamicPalette.VIBRANT,
             customColor = 0xFF42A5F5.toInt(),
         )
@@ -59,6 +62,7 @@ class ThemePreferencesTest {
         assertEquals(original.useHighContrastDarkTheme, deserialized.useHighContrastDarkTheme)
         assertEquals(original.useDynamicColors, deserialized.useDynamicColors)
         assertEquals(original.useLiquidGlass, deserialized.useLiquidGlass)
+        assertEquals(original.glassTint, deserialized.glassTint, 0.0001f)
         assertEquals(original.dynamicPalette, deserialized.dynamicPalette)
         assertEquals(original.customColor, deserialized.customColor)
         assertEquals(original, deserialized)
@@ -73,6 +77,29 @@ class ThemePreferencesTest {
 
         assertEquals(ThemeConfig.ON, deserialized.themeConfig)
         assertTrue(deserialized.useLiquidGlass)
+        assertEquals(ApplicationPreferences.DEFAULT_GLASS_TINT, deserialized.glassTint, 0.0001f)
+    }
+
+    @Test
+    fun testDeriveAccentRolesProducesDistinctRoles() {
+        val presets = listOf(
+            Color(0xFFE92B2B),
+            Color(0xFF2196F3),
+            Color(0xFF5E5CE6),
+            Color(0xFFAF52DE),
+            Color(0xFFFF375F),
+            Color(0xFFFF9F0A),
+            Color(0xFF30D158),
+            Color(0xFF40C8E0),
+        )
+        presets.forEach { accent ->
+            listOf(true, false).forEach { isDark ->
+                val (secondary, tertiary) = deriveAccentRoles(accent, isDark)
+                assertTrue("secondary should differ from primary", secondary != accent)
+                assertTrue("tertiary should differ from primary", tertiary != accent)
+                assertTrue("tertiary should differ from secondary", tertiary != secondary)
+            }
+        }
     }
 
     @Test

@@ -1,5 +1,10 @@
 ﻿package com.sipun.playora.settings.screens.appearance
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sipun.playora.R
@@ -37,7 +43,6 @@ import com.sipun.playora.core.model.ThemeConfig
 import com.sipun.playora.core.ui.components.AppBackButton
 import com.sipun.playora.core.ui.components.AppSwitch
 import com.sipun.playora.core.ui.components.AppTopAppBar
-import com.sipun.playora.core.ui.components.ListSectionTitle
 import com.sipun.playora.core.ui.theme.AppGlassBackdropBox
 import com.sipun.playora.core.ui.theme.LocalGlassBackdrop
 import com.sipun.playora.core.ui.theme.LocalLiquidGlassEnabled
@@ -111,9 +116,17 @@ private fun AppearancePreferencesScreenContent(
                                 .padding(paddingValues = innerPadding)
                                 .padding(horizontal = 16.dp),
                         ) {
-                        ListSectionTitle(text = stringResource(id = R.string.appearance_name))
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         AppearanceSectionCard {
+                            Text(
+                                text = stringResource(id = R.string.appearance_name).uppercase(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                            )
+
                             AppearanceRow(
                                 icon = Icons.Default.LightMode,
                                 title = stringResource(R.string.theme),
@@ -143,22 +156,6 @@ private fun AppearancePreferencesScreenContent(
                             )
 
                             AppearanceRow(
-                                icon = Icons.Rounded.BlurOn,
-                                title = stringResource(R.string.liquid_glass),
-                                subtitle = stringResource(R.string.liquid_glass_desc),
-                                trailing = {
-                                    AppSwitch(
-                                        checked = preferences.useLiquidGlass,
-                                        onCheckedChange = {
-                                            onAction(
-                                                AppearancePreferencesEvent.SetLiquidGlass(it),
-                                            )
-                                        },
-                                    )
-                                },
-                            )
-
-                            AppearanceRow(
                                 icon = Icons.Default.Palette,
                                 title = stringResource(R.string.dynamic_color),
                                 subtitle = stringResource(R.string.dynamic_color_desc),
@@ -184,6 +181,47 @@ private fun AppearancePreferencesScreenContent(
                             }
 
                             Spacer(modifier = Modifier.height(6.dp))
+                        }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        AppearanceSectionCard {
+                            Text(
+                                text = stringResource(R.string.liquid_glass).uppercase(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                            )
+
+                            AppearanceRow(
+                                icon = Icons.Rounded.BlurOn,
+                                title = stringResource(R.string.liquid_glass),
+                                subtitle = stringResource(R.string.liquid_glass_desc),
+                                trailing = {
+                                    AppSwitch(
+                                        checked = preferences.useLiquidGlass,
+                                        onCheckedChange = {
+                                            onAction(
+                                                AppearancePreferencesEvent.SetLiquidGlass(it),
+                                            )
+                                        },
+                                    )
+                                },
+                            )
+
+                            AnimatedVisibility(
+                                visible = preferences.useLiquidGlass,
+                                enter = expandVertically() + fadeIn(),
+                                exit = shrinkVertically() + fadeOut(),
+                            ) {
+                                GlassStrengthControl(
+                                    tint = preferences.glassTint,
+                                    onTintChange = {
+                                        onAction(AppearancePreferencesEvent.SetGlassTint(it))
+                                    },
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(24.dp))

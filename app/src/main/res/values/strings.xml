@@ -145,10 +145,10 @@
     <string name="resume_no_desc">Always start from the beginning</string>
     <string name="start_over">Start over</string>
     <string name="background_play">Background play</string>
-    <string name="background_play_description">Play in background when tapped on home or screen is locked.</string>
+    <string name="background_play_description">Keep playing audio when you go Home or lock the screen</string>
     <string name="play_in_background">Play in background</string>
     <string name="pip_settings">Picture in Picture Mode</string>
-    <string name="pip_settings_description">Automatically switch to miniature player when tapping Home Button</string>
+    <string name="pip_settings_description">Switch to a floating mini player when you press Home</string>
     <string name="enable_pip_from_settings">Picture-in-Picture is disabled. Enable it in Settings to use this feature.</string>
     <string name="fast_playback_speed">%.1fx speed</string>
     <string name="speed">Speed</string>
@@ -216,7 +216,7 @@
     <string name="equalizer">Equalizer</string>
     <string name="equalizer_not_available">Equalizer not available</string>
     <string name="open_audio">Open local audio</string>
-    <string name="error_opening_audio">Can’t open this audio file</string>
+    <string name="error_opening_audio">Can\'t open this audio file</string>
 
     <!-- Subtitles -->
     <string name="subtitle">Subtitle</string>
@@ -227,7 +227,7 @@
     <string name="preferred_subtitle_lang_description">Language of the subtitle track you want to use by default</string>
     <string name="preferred_subtitle_lang_desc">Choose the default language for subtitles.</string>
     <string name="open_subtitle">Open local subtitle</string>
-    <string name="error_opening_subtitle">Can’t open this subtitle file</string>
+    <string name="error_opening_subtitle">Can\'t open this subtitle file</string>
     <string name="subtitle_font">Subtitle font</string>
     <string name="subtitle_font_desc">Choose a font style for subtitles.</string>
     <string name="monospace">Monospace</string>
@@ -238,7 +238,7 @@
     <string name="subtitle_text_size">Subtitle text size</string>
     <string name="reset_subtitle_text_size">Reset subtitle text size</string>
     <string name="subtitle_background">Subtitle background</string>
-    <string name="subtitle_background_desc">Enable background to subtitle text</string>
+    <string name="subtitle_background_desc">Add a background behind subtitle text</string>
     <string name="subtitle_preview_text">This is a subtitle preview</string>
     <string name="reset_subtitle_position">Reset subtitle position</string>
     <string name="reset_subtitle_position_desc">Drag subtitles up or down while playing to move them</string>
@@ -265,21 +265,20 @@
 
     <!-- Appearance & Theme -->
     <string name="appearance_name">Appearance</string>
-    <string name="appearance_description">Adjust the app to your liking</string>
+    <string name="appearance_description">Theme, colors, and glass effect</string>
     <string name="theme">Theme</string>
     <string name="theme_choose_description">Choose how Playora looks on your device.</string>
     <string name="theme_device_default">Device default</string>
-    <string name="theme_device_default_desc">Follows your device settings</string>
     <string name="theme_light">Light</string>
-    <string name="theme_light_desc">Bright and clear</string>
     <string name="theme_dark">Dark</string>
-    <string name="theme_dark_desc">Easy on the eyes</string>
     <string name="dynamic_color">Dynamic color</string>
     <string name="dynamic_color_desc">Use colors from your wallpaper</string>
     <string name="liquid_glass">Liquid Glass</string>
     <string name="liquid_glass_desc">Refractive glass effect for bars and floating controls</string>
-    <string name="custom_colour">Custom colour</string>
-    <string name="custom_colour_desc">Pick a colour or adjust the hue</string>
+    <string name="glass_strength_clear">Clear</string>
+    <string name="glass_strength_tinted">Tinted</string>
+    <string name="custom_colour">Custom color</string>
+    <string name="custom_colour_desc">Pick a color or adjust the hue</string>
 
     <!-- General & Storage -->
     <string name="general_name">General</string>
@@ -287,7 +286,7 @@
     <string name="user_data">User data</string>
     <string name="clear_history">Clear history</string>
     <string name="delete_thumbnail_cache">Delete thumbnail cache</string>
-    <string name="delete_thumbnail_cache_description">Delete all thumbnails cached in storage. Thumbnails will be generated again when media list is opened</string>
+    <string name="delete_thumbnail_cache_description">Clear all cached thumbnails. They are generated again when you open your media list</string>
     <string name="delete_thumbnail_cache_confirmation">Are you sure you want to delete all thumbnails?</string>
     <string name="reset_settings">Reset settings</string>
     <string name="reset_settings_description">Reset all settings to their default state</string>
@@ -296,10 +295,10 @@
     <!-- Permissions -->
     <string name="grant_permission">Grant Permission</string>
     <string name="open_settings">Open Settings</string>
-    <string name="permission_info">The Playora app needs \"%1$s\" permission to access and play media. Without it, media access and playback won\'t work. To use the app fully, grant the permission.</string>
+    <string name="permission_info">Playora needs \"%1$s\" permission to find and play local videos. Grant the permission to use the library and player.</string>
     <string name="permission_not_granted">Permission Not Granted</string>
     <string name="permission_request">Permission Request</string>
-    <string name="permission_settings">The Playora app needs \"%1$s\" permission to access and play media. Without it, media access and playback won\'t work. To use the app fully, grant the permission from settings since it was permanently denied.</string>
+    <string name="permission_settings">Playora needs \"%1$s\" permission to find and play local videos. It was permanently denied, so enable it in system settings.</string>
 
     <!-- Privacy & Vault -->
     <string name="hide">Hide</string>
@@ -320,7 +319,6 @@
     <string name="pins_do_not_match">PINs don\'t match. Try again</string>
     <string name="incorrect_pin">Incorrect PIN</string>
     <string name="privacy_pin_locked_seconds">Too many incorrect attempts. Try again in %1$ds</string>
-    <string name="use_privacy_pin">Use Privacy PIN</string>
     <string name="unlock_with_biometrics">Unlock with biometrics</string>
     <string name="privacy_biometric_setup_title">Use biometrics to unlock?</string>
     <string name="privacy_biometric_setup_description">Unlock Privacy with your fingerprint or face. Confirm with a biometric scan to enable it. You can still use your PIN and turn this off in Privacy settings.</string>
@@ -342,31 +340,23 @@
     <string name="delete_videos_from_privacy">Permanently delete %1$d videos?</string>
     <string name="delete_from_privacy_info">This action cannot be undone. The video will be permanently deleted from your device.</string>
     <string name="date_hidden">Date hidden</string>
-    <string name="vault_hint_title">Secret Vault</string>
-    <string name="vault_hint_first_launch">Tap “Playora” here to open your private vault</string>
-    <string name="vault_hint_after_hide">Video hidden! Tap “Playora” anytime to view your vault</string>
+    <string name="vault_hint_after_hide">Video hidden. Tap \"Playora\" anytime to open your vault</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_video_player">Video Player</string>
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_get_started">Get Started</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_start_watching">Start Watching</string>
     <string name="onboarding_welcome_desc">A lightweight offline video player for Android with a clean interface.</string>
     <string name="onboarding_smooth_playback">Smooth Playback</string>
-    <string name="onboarding_smooth_playback_desc">Enjoy high-quality video playback</string>
     <string name="onboarding_private_secure">Private &amp; Secure</string>
-    <string name="onboarding_private_secure_desc">Keep your videos safe with PIN</string>
     <string name="onboarding_customizable">Customizable</string>
-    <string name="onboarding_customizable_desc">Adjust playback, gestures and more</string>
-    <string name="onboarding_playback_desc">Enjoy smooth, high-quality video playback with support for all your favorite formats.</string>
+    <string name="onboarding_playback_desc">Play local videos in MP4, MKV, WebM, AVI, and other common formats.</string>
     <string name="onboarding_privacy_desc">Keep private videos in PIN-protected storage with flexible playback controls.</string>
     <string name="onboarding_and_more">and more</string>
     <string name="onboarding_check_pin">Keep your videos private with a PIN</string>
     <string name="onboarding_check_theming">Personalize the look and feel of the app</string>
-    <string name="onboarding_check_controls">Fine-tune playback, gestures, and more</string>
-    <string name="onboarding_vault_tip_title">Secret Vault</string>
-    <string name="onboarding_vault_tip_desc">Tap the “Playora” logo on the home header anytime to open your private vault.</string>
+    <string name="onboarding_vault_tip_desc">Tap the \"Playora\" logo on the home header anytime to open your private vault.</string>
 
     <!-- About & Updates -->
     <string name="about">About</string>
@@ -376,13 +366,13 @@
     <string name="check_for_updates">Check for updates</string>
     <string name="about_update_hint">Check for the latest Playora release</string>
     <string name="update_checking">Checking…</string>
-    <string name="update_up_to_date">You’re using the latest version of Playora.</string>
+    <string name="update_up_to_date">You\'re using the latest version of Playora.</string>
     <string name="update_check_failed">Could not check for updates. Please try again.</string>
     <string name="update_available_title">Update available</string>
     <string name="update_available_subtitle">A new version of Playora is ready to install.</string>
     <string name="update_download_size">Download size</string>
     <string name="update_release_date">Release date</string>
-    <string name="update_whats_new">What’s new</string>
+    <string name="update_whats_new">What\'s new</string>
     <string name="update_changes">%1$d changes</string>
     <string name="update_now">Update now</string>
     <string name="update_later">Later</string>
@@ -410,7 +400,7 @@
     <string name="license">License</string>
     <string name="about_license_description">Released under the MIT License</string>
     <string name="close">Close</string>
-    <string name="license_full_text">MIT License\n\nCopyright (c) 2026 S I P U N\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</string>
+    <string name="license_full_text">MIT License\n\nCopyright © 2026 S I P U N\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</string>
     <string name="about_copyright">© 2026 Playora</string>
     <string name="about_made_with">Made with</string>
     <string name="about_by_author">by Sipun</string>

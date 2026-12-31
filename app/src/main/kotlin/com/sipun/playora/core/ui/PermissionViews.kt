@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,6 +22,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.sipun.playora.R
+import com.sipun.playora.core.ui.components.AppDialog
+import com.sipun.playora.core.ui.theme.ConcentricGlassPill
+import com.sipun.playora.core.ui.theme.ConcentricPillStyle
 
 @Composable
 fun PermissionDetailView(text: String) {
@@ -64,16 +66,23 @@ fun PermissionRationaleDialog(
     modifier: Modifier = Modifier,
     onConfirmButtonClick: () -> Unit,
 ) {
-    AlertDialog(
+    AppDialog(
         onDismissRequest = {},
         modifier = modifier,
-        title = {
-            Text(text = stringResource(R.string.permission_request))
-        },
-        text = { Text(text = text) },
+        title = { Text(text = stringResource(R.string.permission_request)) },
+        content = { Text(text = text) },
         confirmButton = {
-            Button(onClick = onConfirmButtonClick) {
-                Text(text = stringResource(R.string.grant_permission))
+            ConcentricGlassPill(
+                onClick = onConfirmButtonClick,
+                fillWidth = false,
+                outerRadius = 22.dp,
+                style = ConcentricPillStyle.PRIMARY,
+                modifier = Modifier.height(44.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.grant_permission),
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
         },
     )

@@ -1,11 +1,15 @@
 package com.sipun.playora.settings.screens.appearance
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +29,7 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -42,8 +47,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -53,10 +61,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sipun.playora.R
 import com.sipun.playora.core.model.ThemeConfig
+import com.sipun.playora.core.ui.components.PreferenceIconBox
 import com.sipun.playora.core.ui.components.PreferenceSectionCard
 import com.sipun.playora.core.ui.theme.AppGlassBottomSheetOverlay
+import com.sipun.playora.core.ui.theme.AppGlassSlider
 import com.sipun.playora.core.ui.theme.LocalLiquidGlassEnabled
 import com.sipun.playora.core.ui.theme.appGlassSurface
+import com.sipun.playora.core.ui.theme.rememberGlassBarBorderStroke
+import io.github.itshedimisawi.vitro.LocalGlassDarkTheme
 
 @Composable
 internal fun AppearanceSectionCard(
@@ -80,12 +92,7 @@ internal fun AppearanceRow(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
+        PreferenceIconBox(icon = icon)
         Column(
             modifier = Modifier
                 .padding(start = 16.dp)
@@ -444,6 +451,187 @@ private fun ThemeMiniUiLayer(
 }
 
 @Composable
+internal fun GlassStrengthControl(
+    tint: Float,
+    onTintChange: (Float) -> Unit,
+) {
+    val isDark = LocalGlassDarkTheme.current ?: isSystemInDarkTheme()
+    val clampedTint = tint.coerceIn(0f, 1f)
+    val accent = MaterialTheme.colorScheme.primary
+    val overlayColor = (if (isDark) Color(0xFF12141A) else Color.White).copy(
+        alpha = if (isDark) 0.16f + clampedTint * 0.56f else 0.24f + clampedTint * 0.56f,
+    )
+    val contentColor = if (isDark) Color.White else Color(0xFF0F172A)
+    val rimBrush = Brush.verticalGradient(
+        listOf(
+            Color.White.copy(alpha = if (isDark) 0.52f else 0.90f),
+            Color.White.copy(alpha = if (isDark) 0.14f else 0.45f),
+        ),
+    )
+    val percent = (clampedTint * 100f).toInt()
+    val spectrumColors = remember {
+        listOf(
+            Color(0xFF0F172A),
+            Color(0xFF3B82F6),
+            Color(0xFF06B6D4),
+            Color(0xFF22C55E),
+            Color(0xFFFACC15),
+            Color(0xFFF97316),
+            Color(0xFFEC4899),
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(118.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .drawBehind {
+                    drawRect(
+                        Brush.horizontalGradient(
+                            colors = spectrumColors,
+                            startX = 0f,
+                            endX = size.width,
+                        ),
+                    )
+                    drawRect(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Black.copy(alpha = 0.18f),
+                                Color.Black.copy(alpha = 0.34f),
+                            ),
+                        ),
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PreviewGlassChip(
+                        label = "CC",
+                        background = overlayColor,
+                        border = rimBrush,
+                        contentColor = contentColor,
+                    )
+                    Row(
+                        modifier = Modifier
+                            .height(34.dp)
+                            .clip(CircleShape)
+                            .background(overlayColor, CircleShape)
+                            .border(0.85.dp, rimBrush, CircleShape)
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = contentColor,
+                            maxLines = 1,
+                        )
+                    }
+                    PreviewGlassChip(
+                        label = "1X",
+                        background = overlayColor,
+                        border = rimBrush,
+                        contentColor = contentColor,
+                    )
+                    PreviewGlassChip(
+                        label = "SW",
+                        background = overlayColor,
+                        border = rimBrush,
+                        contentColor = contentColor,
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(overlayColor, CircleShape)
+                        .border(0.85.dp, rimBrush, CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = "${stringResource(R.string.liquid_glass)} · $percent%",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = contentColor,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.glass_strength_clear),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            AppGlassSlider(
+                value = clampedTint,
+                onValueChange = onTintChange,
+                valueRange = 0f..1f,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = stringResource(R.string.glass_strength_tinted),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PreviewGlassChip(
+    label: String,
+    background: Color,
+    border: Brush,
+    contentColor: Color,
+) {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(background, CircleShape)
+            .border(0.85.dp, border, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = contentColor,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
 internal fun CustomColorSelector(
     color: Color,
     onColorChange: (Int) -> Unit,
@@ -451,10 +639,10 @@ internal fun CustomColorSelector(
     val presetColors = remember {
         listOf(
             Color(0xFF2196F3),
+            Color(0xFFE92B2B),
             Color(0xFF5E5CE6),
             Color(0xFFAF52DE),
             Color(0xFFFF375F),
-            Color(0xFFFF6B4A),
             Color(0xFFFF9F0A),
             Color(0xFF30D158),
             Color(0xFF40C8E0),
@@ -483,7 +671,7 @@ internal fun CustomColorSelector(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                 Text(
                     text = stringResource(R.string.custom_colour),
                     style = MaterialTheme.typography.titleSmall,
@@ -523,25 +711,24 @@ internal fun CustomColorSelector(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
                 .padding(top = 14.dp, bottom = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             presetColors.forEach { preset ->
                 val isSelected = color.toArgb() == preset.toArgb()
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(36.dp)
                         .clip(CircleShape)
                         .then(
                             if (isSelected) {
                                 Modifier
                                     .background(preset.copy(alpha = 0.14f), CircleShape)
                                     .border(2.dp, preset, CircleShape)
-                                    .padding(4.dp)
+                                    .padding(3.dp)
                             } else {
-                                Modifier.padding(4.dp)
+                                Modifier.padding(3.dp)
                             },
                         )
                         .clip(CircleShape)
@@ -595,6 +782,15 @@ internal fun CustomColorSelector(
                     ),
             )
             val sliderState = rememberSliderState(value = hue, trackRange = 0f..360f)
+            val thumbInteraction = remember { MutableInteractionSource() }
+            val thumbDragged by thumbInteraction.collectIsDraggedAsState()
+            val thumbPressed by thumbInteraction.collectIsPressedAsState()
+            val thumbActive = thumbDragged || thumbPressed
+            val thumbScale by animateFloatAsState(
+                targetValue = if (thumbActive) 1.38f else 1f,
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+                label = "hueThumbScale",
+            )
             SideEffect { sliderState.value = hue }
             Slider(
                 state = sliderState,
@@ -604,6 +800,7 @@ internal fun CustomColorSelector(
                         android.graphics.Color.HSVToColor(floatArrayOf(it, 0.78f, 0.92f)),
                     )
                 },
+                interactionSource = thumbInteraction,
                 colors = SliderDefaults.colors(
                     thumbColor = Color.White,
                     activeTrackColor = Color.Transparent,
@@ -612,17 +809,20 @@ internal fun CustomColorSelector(
                     inactiveTickColor = Color.Transparent,
                 ),
                 thumb = {
-                    val thumbInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
                             .size(26.dp)
+                            .graphicsLayer {
+                                scaleX = thumbScale
+                                scaleY = thumbScale
+                            }
                             .clip(CircleShape)
                             .then(
                                 if (LocalLiquidGlassEnabled.current) {
                                     Modifier.appGlassSurface(
                                         shape = CircleShape,
                                         clear = true,
-                                        tint = Color.White.copy(alpha = 0.78f),
+                                        tint = Color.White.copy(alpha = if (thumbActive) 0.44f else 0.78f),
                                         interactive = true,
                                         interactionSource = thumbInteraction,
                                         fallbackBackground = Color.White,
@@ -631,7 +831,11 @@ internal fun CustomColorSelector(
                                     Modifier.background(Color.White, CircleShape)
                                 },
                             )
-                            .border(2.5.dp, Color.White, CircleShape)
+                            .border(
+                                2.5.dp,
+                                Color.White.copy(alpha = if (thumbActive) 0.45f else 1f),
+                                CircleShape,
+                            )
                             .padding(4.dp)
                             .clip(CircleShape)
                             .background(color, CircleShape),

@@ -47,6 +47,8 @@ class AppearancePreferencesViewModel(
 
             is AppearancePreferencesEvent.SetLiquidGlass -> setLiquidGlass(action.enabled)
 
+            is AppearancePreferencesEvent.SetGlassTint -> setGlassTint(action.tint)
+
             is AppearancePreferencesEvent.SetCustomColor -> setCustomColor(action.color)
         }
     }
@@ -78,6 +80,15 @@ class AppearancePreferencesViewModel(
         }
     }
 
+    private fun setGlassTint(tint: Float) {
+        val clamped = tint.coerceIn(0f, 1f)
+        viewModelScope.launch {
+            preferencesRepository.updateApplicationPreferences {
+                it.copy(glassTint = clamped)
+            }
+        }
+    }
+
     private fun setCustomColor(color: Int) {
         viewModelScope.launch {
             preferencesRepository.updateApplicationPreferences {
@@ -99,5 +110,6 @@ sealed interface AppearancePreferencesEvent {
 
     data class SetDynamicColor(val enabled: Boolean) : AppearancePreferencesEvent
     data class SetLiquidGlass(val enabled: Boolean) : AppearancePreferencesEvent
+    data class SetGlassTint(val tint: Float) : AppearancePreferencesEvent
     data class SetCustomColor(val color: Int) : AppearancePreferencesEvent
 }

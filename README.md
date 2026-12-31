@@ -86,7 +86,7 @@
 
 ### 🎨 Material 3 UI & Theming
 
-- Material 3 theming with Android 12+ dynamic colors, custom accent colors, Pure Black dark mode, and optional Liquid Glass powered by Vitro.
+- Material 3 theming with Android 12+ dynamic colors, custom accent colors, Pure Black dark mode, and optional Liquid Glass powered by Vitro with an adjustable glass tint slider and live preview.
 - Quick Settings sheet for view mode, layout, sorting, and field visibility.
 
 ### 🚀 Onboarding
@@ -151,6 +151,7 @@
 │       │       │   ├── settings/       # Appearance, gestures, subtitle, about screens
 │       │       │   └── videopicker/    # Media browsing, search, and privacy vault
 │       │       └── navigation/         # Navigation graph and transitions
+│       ├── androidTest/                # Instrumented and Compose UI tests
 │       └── test/                       # Unit tests
 ├── gradle/
 │   └── libs.versions.toml              # Centralized dependency version catalog

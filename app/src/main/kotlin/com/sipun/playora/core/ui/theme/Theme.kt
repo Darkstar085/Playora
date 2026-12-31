@@ -107,6 +107,21 @@ val LocalAccentColor = staticCompositionLocalOf {
     Color(0xFF2196F3)
 }
 
+internal fun deriveAccentRoles(accent: Color, isDark: Boolean): Pair<Color, Color> {
+    val hsl = rgbToHsl(accent.red, accent.green, accent.blue)
+    val secondary = hslColor(
+        hue = hsl[0],
+        saturation = (hsl[1] * 0.382f).coerceIn(0.14f, 0.45f),
+        lightness = if (isDark) 0.72f else 0.42f,
+    )
+    val tertiary = hslColor(
+        hue = (hsl[0] - 137.5f + 360f) % 360f,
+        saturation = (hsl[1] * 0.85f).coerceIn(0.35f, 0.88f),
+        lightness = if (isDark) 0.70f else 0.46f,
+    )
+    return secondary to tertiary
+}
+
 @Composable
 fun PlayoraTheme(
     preferences: ApplicationPreferences = ApplicationPreferences(),
@@ -128,6 +143,11 @@ fun PlayoraTheme(
     val accentColor = baseDynamicScheme?.primary ?: Color(preferences.customColor)
     val accentBrush = Brush.horizontalGradient(listOf(accentColor, accentColor))
     val onAccentColor = contrastColorFor(accentColor)
+    val (derivedSecondary, derivedTertiary) = deriveAccentRoles(accentColor, isDark)
+    val secondaryColor = baseDynamicScheme?.secondary ?: derivedSecondary
+    val tertiaryColor = baseDynamicScheme?.tertiary ?: derivedTertiary
+    val onSecondaryColor = baseDynamicScheme?.onSecondary ?: contrastColorFor(secondaryColor)
+    val onTertiaryColor = baseDynamicScheme?.onTertiary ?: contrastColorFor(tertiaryColor)
 
     val colorScheme = when {
         isDark -> (baseDynamicScheme ?: darkScheme).copy(
@@ -135,13 +155,13 @@ fun PlayoraTheme(
             onPrimary = onAccentColor,
             primaryContainer = accentColor.copy(alpha = 0.35f),
             onPrimaryContainer = Color.White,
-            secondary = accentColor,
-            onSecondary = onAccentColor,
-            secondaryContainer = accentColor.copy(alpha = 0.28f),
+            secondary = secondaryColor,
+            onSecondary = onSecondaryColor,
+            secondaryContainer = secondaryColor.copy(alpha = 0.28f),
             onSecondaryContainer = Color.White,
-            tertiary = accentColor,
-            onTertiary = onAccentColor,
-            tertiaryContainer = accentColor.copy(alpha = 0.28f),
+            tertiary = tertiaryColor,
+            onTertiary = onTertiaryColor,
+            tertiaryContainer = tertiaryColor.copy(alpha = 0.28f),
             onTertiaryContainer = Color.White,
             inversePrimary = accentColor,
             background = backgroundPureBlack,
@@ -165,21 +185,21 @@ fun PlayoraTheme(
             } else {
                 accentColor
             },
-            secondary = accentColor,
-            onSecondary = onAccentColor,
-            secondaryContainer = accentColor.copy(alpha = 0.15f),
-            onSecondaryContainer = if (accentColor.luminance() > 0.65f) {
+            secondary = secondaryColor,
+            onSecondary = onSecondaryColor,
+            secondaryContainer = secondaryColor.copy(alpha = 0.15f),
+            onSecondaryContainer = if (secondaryColor.luminance() > 0.65f) {
                 onSecondaryContainerLight
             } else {
-                accentColor
+                secondaryColor
             },
-            tertiary = accentColor,
-            onTertiary = onAccentColor,
-            tertiaryContainer = accentColor.copy(alpha = 0.15f),
-            onTertiaryContainer = if (accentColor.luminance() > 0.65f) {
+            tertiary = tertiaryColor,
+            onTertiary = onTertiaryColor,
+            tertiaryContainer = tertiaryColor.copy(alpha = 0.15f),
+            onTertiaryContainer = if (tertiaryColor.luminance() > 0.65f) {
                 onTertiaryContainerLight
             } else {
-                accentColor
+                tertiaryColor
             },
             inversePrimary = accentColor,
         )
@@ -190,6 +210,7 @@ fun PlayoraTheme(
         LocalAccentColor provides accentColor,
         LocalGlassDarkTheme provides isDark,
         LocalLiquidGlassEnabled provides preferences.useLiquidGlass,
+        LocalGlassTint provides preferences.glassTint.coerceIn(0f, 1f),
         LocalIsHighContrastDarkTheme provides false,
     ) {
         MaterialTheme(

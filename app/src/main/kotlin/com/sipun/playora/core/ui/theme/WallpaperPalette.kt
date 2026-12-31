@@ -44,7 +44,7 @@ fun wallpaperPalette(seed: Color, style: DynamicPalette, darkTheme: Boolean): Wa
     )
 }
 
-private fun hslColor(hue: Float, saturation: Float, lightness: Float): Color {
+internal fun hslColor(hue: Float, saturation: Float, lightness: Float): Color {
     val h = ((hue % 360f) + 360f) % 360f
     val s = saturation.coerceIn(0f, 1f)
     val l = lightness.coerceIn(0f, 1f)
@@ -62,7 +62,7 @@ private fun hslColor(hue: Float, saturation: Float, lightness: Float): Color {
     return Color(r + m, g + m, b + m)
 }
 
-private fun rgbToHsl(red: Float, green: Float, blue: Float): FloatArray {
+internal fun rgbToHsl(red: Float, green: Float, blue: Float): FloatArray {
     val max = max(red, max(green, blue))
     val min = min(red, min(green, blue))
     val lightness = (max + min) / 2f

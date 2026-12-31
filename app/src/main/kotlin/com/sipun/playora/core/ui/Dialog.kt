@@ -43,7 +43,7 @@ fun AppDialog(
 ) {
     val configuration = LocalConfiguration.current
     val maxWidth = (configuration.screenWidthDp.dp - AppDialogDefaults.dialogMargin * 2)
-        .coerceAtMost(560.dp)
+        .coerceAtMost(460.dp)
 
     if (isAppGlassActive()) {
         val cornerShape = (shape as? CornerBasedShape) ?: RoundedCornerShape(28.dp)

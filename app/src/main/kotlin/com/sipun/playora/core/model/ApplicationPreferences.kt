@@ -12,6 +12,7 @@ data class ApplicationPreferences(
     val dynamicPalette: DynamicPalette = DynamicPalette.TONAL_SPOT,
     val customColor: Int = 0xFF2196F3.toInt(),
     val useLiquidGlass: Boolean = true,
+    val glassTint: Float = DEFAULT_GLASS_TINT,
     val markLastPlayedMedia: Boolean = true,
     val isHistoryPaused: Boolean = false,
     val excludeFolders: List<String> = emptyList(),
@@ -38,5 +39,6 @@ data class ApplicationPreferences(
 
     companion object {
         const val DEFAULT_THUMBNAIL_FRAME_POSITION = 0.33f
+        const val DEFAULT_GLASS_TINT = 0.25f
     }
 }

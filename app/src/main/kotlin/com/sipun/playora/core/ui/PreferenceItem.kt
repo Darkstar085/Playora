@@ -129,13 +129,12 @@ internal fun PreferenceIconBox(
 ) {
     val bgColor = when {
         !enabled -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        isDestructive -> DestructiveRed.copy(alpha = 0.14f)
-        else -> MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+        isDestructive -> DestructiveRed
+        else -> MaterialTheme.colorScheme.primary
     }
     val iconTint = when {
         !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-        isDestructive -> DestructiveRed
-        else -> MaterialTheme.colorScheme.primary
+        else -> Color.White
     }
     Box(
         modifier = Modifier

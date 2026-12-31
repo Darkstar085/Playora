@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ViewList
@@ -47,6 +49,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -75,6 +78,9 @@ fun QuickSettingsDialog(
 ) {
     var preferences by remember { mutableStateOf(value = applicationPreferences) }
     val useGlass = isAppGlassActive()
+    val maxSheetHeight = (LocalConfiguration.current.screenHeightDp.dp - 56.dp)
+        .coerceAtLeast(240.dp)
+        .coerceAtMost(680.dp)
 
     AppGlassBottomSheetOverlay(
         onDismissRequest = onDismiss,
@@ -83,7 +89,7 @@ fun QuickSettingsDialog(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 680.dp)
+                .heightIn(max = maxSheetHeight)
                 .padding(horizontal = 20.dp),
         ) {
             Row(
@@ -103,7 +109,11 @@ fun QuickSettingsDialog(
                 )
             }
 
-            Column {
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+            ) {
                 SectionHeader(
                     icon = Icons.Rounded.Folder,
                     title = stringResource(R.string.media_view_mode),
