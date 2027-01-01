@@ -380,6 +380,24 @@ class DecoderRecoveryManagerTest {
     }
 
     @Test
+    fun defaultHwPlusVideoFailureFallsBackWithoutConfirmation() {
+        val manager = DecoderRecoveryManager()
+        manager.onMediaItemChanged()
+
+        assertEquals(
+            DecoderRetry(video, DecoderMode.HARDWARE),
+            manager.onDecoderFailure(video, DecoderMode.HW_PLUS),
+        )
+        assertEquals(DecoderRecoveryStatus.RECOVERING, manager.state.status)
+        assertEquals(
+            DecoderRetry(video, DecoderMode.FFMPEG),
+            manager.onDecoderFailure(video, DecoderMode.HARDWARE),
+        )
+        assertNull(manager.onDecoderFailure(video, DecoderMode.FFMPEG))
+        assertEquals(DecoderRecoveryStatus.FAILED, manager.state.status)
+    }
+
+    @Test
     fun mediaItemChangeResetsManualSelectionToFfmpegWithoutConfirmation() {
         val manager = DecoderRecoveryManager()
         manager.onUserSelection(video, DecoderMode.HARDWARE)

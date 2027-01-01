@@ -269,7 +269,7 @@ fun BoxScope.DecoderSelectorView(
                         }
 
                         val currentMode = when (selectedTrackType) {
-                            DecoderTrackType.VIDEO -> videoMode ?: DecoderMode.FFMPEG
+                            DecoderTrackType.VIDEO -> videoMode ?: DecoderMode.HW_PLUS
                             DecoderTrackType.AUDIO -> audioMode ?: DecoderMode.FFMPEG
                         }
                         val onSelectMode = when (selectedTrackType) {

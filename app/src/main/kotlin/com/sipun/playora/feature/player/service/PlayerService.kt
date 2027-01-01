@@ -247,7 +247,7 @@ class PlayerService : MediaSessionService() {
                 pendingSourceReloadId = null
             } else {
                 decoderRecoveryManager.onMediaItemChanged(
-                    videoMode = mediaItem?.mediaMetadata?.videoDecoderMode ?: DecoderMode.FFMPEG,
+                    videoMode = mediaItem?.mediaMetadata?.videoDecoderMode ?: DecoderMode.HW_PLUS,
                     audioMode = mediaItem?.mediaMetadata?.audioDecoderMode ?: DecoderMode.FFMPEG,
                 )
                 videoDecoderSelectionTimeMs = null
@@ -1221,7 +1221,7 @@ class PlayerService : MediaSessionService() {
                 val subtitleSpeed =
                     mediaItem.mediaMetadata.subtitleSpeed ?: videoState?.subtitleSpeed
                 val videoDecoderMode =
-                    mediaItem.mediaMetadata.videoDecoderMode ?: DecoderMode.FFMPEG
+                    mediaItem.mediaMetadata.videoDecoderMode ?: DecoderMode.HW_PLUS
                 val ffmpegExtraction = if (mediaItem.mediaMetadata.videoDecoderMode != null) {
                     mediaItem.mediaMetadata.ffmpegExtraction
                 } else {
@@ -1358,7 +1358,7 @@ class PlayerService : MediaSessionService() {
     ) {
         val item = mediaSession?.player?.currentMediaItem ?: return
         val requestedMode = when (trackType) {
-            DecoderTrackType.VIDEO -> item.mediaMetadata.videoDecoderMode ?: DecoderMode.FFMPEG
+            DecoderTrackType.VIDEO -> item.mediaMetadata.videoDecoderMode ?: DecoderMode.HW_PLUS
             DecoderTrackType.AUDIO -> item.mediaMetadata.audioDecoderMode ?: DecoderMode.FFMPEG
         }
         val mode = when (trackType) {
@@ -1452,7 +1452,7 @@ class PlayerService : MediaSessionService() {
 
     private fun restoreDecoderChoices(mediaItem: MediaItem?) {
         if (!isFfmpegNativeAvailable) return
-        val videoMode = mediaItem?.mediaMetadata?.videoDecoderMode ?: DecoderMode.FFMPEG
+        val videoMode = mediaItem?.mediaMetadata?.videoDecoderMode ?: DecoderMode.HW_PLUS
         val audioMode = mediaItem?.mediaMetadata?.audioDecoderMode ?: DecoderMode.FFMPEG
         selectDecoder(
             DecoderTrackType.VIDEO,

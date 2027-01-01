@@ -17,12 +17,12 @@ internal class DecoderRecoveryManager {
         ).maxBy { it.status }
 
     fun onMediaItemChanged(
-        videoMode: DecoderMode = DecoderMode.FFMPEG,
+        videoMode: DecoderMode = DecoderMode.HW_PLUS,
         audioMode: DecoderMode = DecoderMode.FFMPEG,
     ) {
         videoRecovery.reset()
         audioRecovery.reset()
-        videoRecovery.requiresConfirmation = videoMode != DecoderMode.FFMPEG
+        videoRecovery.requiresConfirmation = videoMode != DecoderMode.HW_PLUS
         audioRecovery.requiresConfirmation = audioMode != DecoderMode.FFMPEG
     }
 
